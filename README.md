@@ -13,12 +13,39 @@ This project focuses on scalable embedded system design, including multi-process
 
 For the previous version of this project, see [pico-console](https://github.com/Crem2y/pico-console).
 
-## Features
+## Hardware Architecture
 
-- Architecture:
-    - Main CPU: RP2350A (at [rp2350a_main_board](https://github.com/Crem2y/rp2350a_main_board))
-    - Southbridge: RP2350B (at [pico-console-v2-pcb](https://github.com/Crem2y/pico-console-v2-pcb). handles input, peripherals, and auxiliary I/O)
-    - Custom inter-MCU communication (based on UART)
+![hw_diagram](doc/diagram-HW.drawio.png)
+
+The system consists of two RP2350 microcontrollers.
+The RP2350A acts as the main processor, while the RP2350B serves as a
+southbridge for input, audio, sensors, haptics, and other peripherals.
+
+For hardware design details, see:
+- [rp2350a_main_board](https://github.com/Crem2y/rp2350a_main_board)
+- [pico-console-v2-pcb](https://github.com/Crem2y/pico-console-v2-pcb)
+
+## Firmware Architecture
+
+**Logical Architecture**
+![sw_diagram](doc/diagram-SW.drawio.png)
+
+**Actual Architecture**
+![sw_diagram2](doc/diagram-SW2.drawio.png)
+
+The firmware is organized into application, middleware, and driver layers.
+Hardware-specific implementations are isolated in the driver layer, while middleware provides higher-level interfaces for system features such as graphics, input, audio, sensors, and power management.
+This separation minimizes hardware dependencies in application code and allows individual hardware implementations to be changed without propagating those changes throughout the software stack.
+
+Peripherals handled by the southbridge follow the same layered design. From the main processor's perspective, southbridge functionality is accessed through middleware and the inter-MCU bridge rather than directly depending on the physical peripheral implementation.
+
+### Bridge Protocol
+
+The main processor and southbridge communicate over UART using a lightweight custom protocol.
+
+The bridge uses a small transport abstraction consisting of `readable`, `read`, `writable`, and `write` callbacks, keeping the protocol implementation independent of the underlying communication peripheral. The same bridge implementation is reused for the optional wireless module with a separate transport instance.
+
+## Features
 
 - Graphics:
     - 480x320 18-bit LCD (50MHz SPI protocol over HSTX)
@@ -36,16 +63,20 @@ For the previous version of this project, see [pico-console](https://github.com/
     - microSD ([carlk3/no-OS-FatFS-SD-SDIO-SPI-RPi-Pico](https://github.com/carlk3/no-OS-FatFS-SD-SDIO-SPI-RPi-Pico))
 
 - Other:
-    - Temperture monitoring
+    - Temperature monitoring
     - Battery monitoring
     - IR communication (RAW, NEC)
     - Designed for extensibility (at southbridge)
         - Qwiic/STEMMA QT Compatible connector
         - HSTX connector (0.5mm pitch 10pin FPC connector)
-        - and some GPIO pads..
+        - Additional GPIO pads
     - USB HID (Powered by TinyUSB)
 
-This project focuses on exploring scalable embedded system design, including multi-processor coordination, custom protocols, and full-stack bare-metal development.
+## Application Variants
+- [pico-console-v2-gb](https://github.com/Crem2y/pico-console-v2-gb)
+    - Game Boy emulator for pico-console V2.
+- [pico-console-v2-midi](https://github.com/Crem2y/pico-console-v2-midi)
+    - MIDI player for pico-console V2.
 
 ## How to build & upload firmware
 
@@ -74,19 +105,11 @@ git clone --recurse-submodules https://github.com/Crem2y/pico-console-v2.git
 ./pico_clean.sh
 ```
 
-## Photos
-- working!
-
-## Schematics & PCB
-- See [pico-console-v2-pcb](https://github.com/Crem2y/pico-console-v2-pcb) for details.
-
 ---
 
 ## License
 - This project is licensed under the MIT License.  
 - See [LICENSE](./LICENSE) for details.
-
----
 
 ### Third-party components
 - Thank you to the many open-source contributors.
