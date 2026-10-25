@@ -18,6 +18,7 @@ jobs:
         matrix:
           example:
             - 'pico_console_v2'
+            - 'pico_console_v2_boot'
             - 'pico_southbridge'
     runs-on: ubuntu-latest
 
