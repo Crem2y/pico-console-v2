@@ -1172,6 +1172,20 @@ void menu_audio_test(void) {
   Audio.set_wave(0, WAVE_SQUARE_50);
   Audio.set_vol_env(0, 25000, 1);
 
+  touch_point_t point;
+  uint8_t note_octave = 4;
+
+  // draw piano keyboard
+  for(int i=0; i<16; i++) {
+    Graphic.fill_rect((480/16)*i, 180, (480/16), 130, LCD_WHITE);
+    Graphic.draw_rect((480/16)*i, 180, (480/16), 130, LCD_BLACK);
+  }
+  for(int i=0; i<16; i++) {
+    if(i == 2 || i == 6 || i == 9 || i == 13 || i == 15) continue;
+    Graphic.fill_rect((480/16)*i+16, 181, 26, 80, LCD_BLACK);
+    Graphic.draw_rect((480/16)*i+16, 181, 26, 80, LCD_WHITE);
+  }
+
   while(1) {
     sleep_ms(10);
 
@@ -1312,6 +1326,31 @@ void menu_audio_test(void) {
     }
     if(Gamepad.is_btn_pressed(BTN_Y)) {
       Audio.play_wave(test_ch, wave_freq, 0);
+    }
+
+    // play piano keyboard
+    if(Touchscreen.is_touched()) {
+      point = Touchscreen.get_touch_point();
+
+      // black keys
+      if(point.y >= 180 && point.y < 260) {
+        int key = (point.x - (480/32));
+        key = key > 0 ? key / (480/16) : 0;
+        uint8_t note_offset = key / 7 * 12 + (key % 7 == 0 ? 1 : key % 7 == 1 ? 3 : key % 7 == 3 ? 6 : key % 7 == 4 ? 8 : key % 7 == 5 ? 10 : -1);
+        if(note_offset != -1) {
+          float freq = sound_freq_table[note_offset + (note_octave+1)*12];
+          Audio.play_wave(test_ch, freq, wave_vol);
+        }
+      }
+      // white keys
+      if(point.y >= 260 && point.y < 320) {
+        int key = point.x / (480/16);
+        uint8_t note_offset = key / 7 * 12 + (key % 7 == 0 ? 0 : key % 7 == 1 ? 2 : key % 7 == 2 ? 4 : key % 7 == 3 ? 5 : key % 7 == 4 ? 7 : key % 7 == 5 ? 9 : 11);
+        if(note_offset != -1) {
+          float freq = sound_freq_table[note_offset + (note_octave+1)*12];
+          Audio.play_wave(test_ch, freq, wave_vol);
+        }
+      }
     }
 
     if(Gamepad.is_btn_pressed(BTN_SELECT) && Gamepad.is_btn_pressed(BTN_START)) {
