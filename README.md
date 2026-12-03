@@ -4,7 +4,7 @@
 
 [![Build test](https://github.com/Crem2y/pico-console-v2/actions/workflows/build_test.yml/badge.svg)](https://github.com/Crem2y/pico-console-v2/actions/workflows/build_test.yml)
 
-[Showcase (youtube)](https://youtu.be/UDwyUTwtObc)
+[Showcase (YouTube)](https://youtu.be/UDwyUTwtObc)
 
 A custom-built handheld console platform based on a multi-MCU architecture.
 
@@ -61,18 +61,55 @@ The bridge uses a small transport abstraction consisting of `readable`, `read`, 
     - Touchscreen
     - 6-axis IMU
 
-- Storage:
+- Memory & Storage:
+    - External PSRAM
     - microSD ([carlk3/no-OS-FatFS-SD-SDIO-SPI-RPi-Pico](https://github.com/carlk3/no-OS-FatFS-SD-SDIO-SPI-RPi-Pico))
 
 - Other:
     - Temperature monitoring
-    - Battery monitoring
+    - Battery monitoring and charging control
+    - Dual LRA vibration control
+    - LED control (blinking, fading, and breathing)
     - IR communication (RAW, NEC)
     - Designed for extensibility (at southbridge)
         - Qwiic/STEMMA QT Compatible connector
         - HSTX connector (0.5mm pitch 10pin FPC connector)
         - Additional GPIO pads
     - USB HID (Powered by TinyUSB)
+
+## Hardware Test Firmware
+
+The default firmware provides an interactive hardware testing and diagnostics environment and serves as a reference implementation for application development on Pico Console V2.
+
+The test application is implemented in [`hw_test_v2.cpp`](pico_console_v2/src/hw_test_v2.cpp).
+
+### Available Tests
+
+| Menu | Description |
+|---|---|
+| System Info | Hardware and firmware information, build dates, support flags, and bridge connection status |
+| Button Test | Visual button state monitoring and long-press detection |
+| Joystick Test | Dual-stick visualization with normalized and raw axis values |
+| LED Test | Eight LED operation modes, including blinking, fading, and breathing |
+| PSRAM Test | PSRAM capacity and configured clock information, internal SRAM and external PSRAM read/write benchmarks |
+| LCD Test | Solid-color patterns, randomized text rendering, and rendering performance measurement (FPS) |
+| Touch Test | Real-time touch coordinates and freehand drawing |
+| Audio Test | Music playback, waveform generation, frequency, volume, mixing, and volume/pitch envelope control |
+| Vibration Test | Independent frequency and intensity control of both LRA actuators |
+| Battery & Power Test | Input and battery voltage, battery level, external power and charger status, fault monitoring, charge enable and current settings |
+| Temperature Test | Main MCU, southbridge MCU, and external NTC temperature monitoring |
+| IR Communication Test | RAW/NEC reception, raw pulse visualization, and retransmission of received signals |
+| IMU Test | Real-time 3-axis accelerometer and 3-axis gyroscope monitoring |
+| SD Card Test | Card insertion and mount status, card information, directory browsing, and text file reading |
+| USB Test | USB HID keyboard, touch-controlled mouse, and dual-stick gamepad functionality |
+
+LED and PSRAM tests are available depending on the build configuration.
+
+### Menu Controls
+
+- **Up / Down (D-pad or left joystick):** Navigate the menu.
+- **A / START:** Open the selected test.
+- **SELECT + START:** Return to the main menu.
 
 ## Application Variants
 - [pico-console-v2-gb](https://github.com/Crem2y/pico-console-v2-gb)
