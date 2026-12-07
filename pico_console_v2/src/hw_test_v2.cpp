@@ -79,6 +79,29 @@ inline int pio_uart_write_wrapper_rf(const uint8_t* data, size_t data_size) {
   return pio_uart_tx_write(&pio_tx_rf, data, data_size);
 }
 #endif
+
+enum menu_main {
+  MAIN_SYSTEM_INFO,
+  MAIN_BTN_TEST,
+  MAIN_JOYSTICK_TEST,
+#if ENABLE_LED
+  MAIN_LED_TEST,
+#endif
+#if ENABLE_PSRAM
+  MAIN_PSRAM_TEST,
+#endif
+  MAIN_LCD_TEST,
+  MAIN_TOUCH_TEST,
+  MAIN_AUDIO_TEST,
+  MAIN_VIBRATION_TEST,
+  MAIN_BAT_TEST,
+  MAIN_TEMP_TEST,
+  MAIN_IR_TEST,
+  MAIN_IMU_TEST,
+  MAIN_SD_TEST,
+  MAIN_USB_TEST,
+};
+
 //////// function ////////
 
 int main() { // uses core 0 to sub core
@@ -460,8 +483,6 @@ main_menu_loop:
     }
   }
 }
-
-//////// test menus ////////
 
 void bridge_cmd_handler(const bridge_msg_t* msg) {
   enum bridge_cmd command = (enum bridge_cmd)msg->cmd;
