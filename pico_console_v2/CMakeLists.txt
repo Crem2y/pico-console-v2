@@ -46,6 +46,21 @@ pico_sdk_init()
 add_executable(${PROJECT_NAME}
   src/hw_test_v2.cpp
   src/hw_config.c
+  src/test_system_info.cpp
+  src/test_button.cpp
+  src/test_joystick.cpp
+  src/test_led.cpp
+  src/test_psram.cpp
+  src/test_lcd.cpp
+  src/test_touch.cpp
+  src/test_audio.cpp
+  src/test_vibration.cpp
+  src/test_battery.cpp
+  src/test_temperature.cpp
+  src/test_ir.cpp
+  src/test_imu.cpp
+  src/test_sd.cpp
+  src/test_usb.cpp
 )
 
 add_subdirectory(common)
