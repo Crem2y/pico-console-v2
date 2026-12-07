@@ -2,6 +2,24 @@
 #include "common.h"
 #include "hw_test.hpp"
 
+enum cursor_audio {
+  CURSOR_AUDIO_MASTER_VOL = 0,
+  CURSOR_AUDIO_VOL_L,
+  CURSOR_AUDIO_VOL_R,
+  CURSOR_AUDIO_WAVE,
+  CURSOR_AUDIO_WAVE_FREQ,
+  CURSOR_AUDIO_WAVE_VOL,
+  CURSOR_AUDIO_ENV_TICK,
+  CURSOR_AUDIO_ENV_STEP,
+  CURSOR_AUDIO_PIT_TICK,
+  CURSOR_AUDIO_PIT_STEP,
+  CURSOR_AUDIO_PIT_TARGET,
+  CURSOR_AUDIO_NUM
+};
+
+#define JOY_LOW 10
+#define JOY_HIGH 64
+
 music_note_t test_notes[4] = {
   {0, 4, 0, 32},   // C4
   {1, 4, 4, 32},   // E4
@@ -24,7 +42,9 @@ void menu_audio_test(void) {
   Graphic.print("Audio test");
 
   Graphic.setCursor(0,16);
-  Graphic.print("A : play music, B : play sound");
+  Graphic.print("UP/DOWN: Select, LEFT/RIGHT: Adjust");
+  Graphic.setCursor(0,16*2);
+  Graphic.print("A: play music, B: play sound");
 
   for(int i=0; i<4; i++) {
     Audio.set_vol_env(i, 25000, 1);
@@ -61,139 +81,235 @@ void menu_audio_test(void) {
   touch_point_t point;
   uint8_t note_octave = 4;
 
-  // draw piano keyboard
-  for(int i=0; i<16; i++) {
-    Graphic.fill_rect((480/16)*i, 180, (480/16), 130, GC_WHITE);
-    Graphic.draw_rect((480/16)*i, 180, (480/16), 130, GC_BLACK);
-  }
-  for(int i=0; i<16; i++) {
-    if(i == 2 || i == 6 || i == 9 || i == 13 || i == 15) continue;
-    Graphic.fill_rect((480/16)*i+16, 181, 26, 80, GC_BLACK);
-    Graphic.draw_rect((480/16)*i+16, 181, 26, 80, GC_WHITE);
-  }
+  bool enable_piano = true;
+  bool enable_piano_prev = false;
+
+  uint8_t cursor = CURSOR_AUDIO_MASTER_VOL;
 
   while(1) {
     sleep_ms(10);
 
+    // volume config
     Graphic.setCursor(0,16*3);
-    Graphic.printf("master_vol: %d  \n", master_vol);
-    Graphic.printf("L: %d, R: %d  \n", vol_mix_l, vol_mix_r);
-    Graphic.printf("wave: %d, freq: %.3f, vol: %d \n", wave_num, wave_freq, wave_vol);
-    Graphic.printf("env_tick: %d, env_step: %d  \n", env_tick, env_step);
-    Graphic.printf("pit_tick: %d, pit_step: %d  \n", pit_tick, pit_step);
-    Graphic.printf("pit_target: %d  \n", pit_target);
+    Graphic.printf("master_vol: ");
+    Graphic.setTextColor(
+      cursor == CURSOR_AUDIO_MASTER_VOL ? GC_BLACK : GC_WHITE,
+      cursor == CURSOR_AUDIO_MASTER_VOL ? GC_WHITE : GC_BLACK
+    );
+    Graphic.printf("%d", master_vol);
+    Graphic.setTextColor(GC_WHITE, GC_BLACK);
+    Graphic.printf(" , L: ");
+    Graphic.setTextColor(
+      cursor == CURSOR_AUDIO_VOL_L ? GC_BLACK : GC_WHITE,
+      cursor == CURSOR_AUDIO_VOL_L ? GC_WHITE : GC_BLACK
+    );
+    Graphic.printf("%d", vol_mix_l);
+    Graphic.setTextColor(GC_WHITE, GC_BLACK);
+    Graphic.printf(" , R: ");
+    Graphic.setTextColor(
+      cursor == CURSOR_AUDIO_VOL_R ? GC_BLACK : GC_WHITE,
+      cursor == CURSOR_AUDIO_VOL_R ? GC_WHITE : GC_BLACK
+    );
+    Graphic.printf("%d\n", vol_mix_r);
+    Graphic.setTextColor(GC_WHITE, GC_BLACK);
+
+    // wave config
+    Graphic.printf("wave: ");
+    Graphic.setTextColor(
+      cursor == CURSOR_AUDIO_WAVE ? GC_BLACK : GC_WHITE,
+      cursor == CURSOR_AUDIO_WAVE ? GC_WHITE : GC_BLACK
+    );
+    Graphic.printf("%d", wave_num);
+    Graphic.setTextColor(GC_WHITE, GC_BLACK);
+    Graphic.printf(", freq: ");
+    Graphic.setTextColor(
+      cursor == CURSOR_AUDIO_WAVE_FREQ ? GC_BLACK : GC_WHITE,
+      cursor == CURSOR_AUDIO_WAVE_FREQ ? GC_WHITE : GC_BLACK
+    );
+    Graphic.printf("%.3f", wave_freq);
+    Graphic.setTextColor(GC_WHITE, GC_BLACK);
+    Graphic.printf(", vol: ");
+    Graphic.setTextColor(
+      cursor == CURSOR_AUDIO_WAVE_VOL ? GC_BLACK : GC_WHITE,
+      cursor == CURSOR_AUDIO_WAVE_VOL ? GC_WHITE : GC_BLACK
+    );
+    Graphic.printf("%d\n", wave_vol);
+    Graphic.setTextColor(GC_WHITE, GC_BLACK);
+
+    // volume envelope config
+    Graphic.printf("env_tick: ");
+    Graphic.setTextColor(
+      cursor == CURSOR_AUDIO_ENV_TICK ? GC_BLACK : GC_WHITE,
+      cursor == CURSOR_AUDIO_ENV_TICK ? GC_WHITE : GC_BLACK
+    );
+    Graphic.printf("%d", env_tick);
+    Graphic.setTextColor(GC_WHITE, GC_BLACK);
+    Graphic.printf(", env_step: ");
+    Graphic.setTextColor(
+      cursor == CURSOR_AUDIO_ENV_STEP ? GC_BLACK : GC_WHITE,
+      cursor == CURSOR_AUDIO_ENV_STEP ? GC_WHITE : GC_BLACK
+    );
+    Graphic.printf("%d\n", env_step);
+    Graphic.setTextColor(GC_WHITE, GC_BLACK);
+
+    // pitch envelope config
+    Graphic.printf("pit_tick: ");
+    Graphic.setTextColor(
+      cursor == CURSOR_AUDIO_PIT_TICK ? GC_BLACK : GC_WHITE,
+      cursor == CURSOR_AUDIO_PIT_TICK ? GC_WHITE : GC_BLACK
+    );
+    Graphic.printf("%d", pit_tick);
+    Graphic.setTextColor(GC_WHITE, GC_BLACK);
+    Graphic.printf(", pit_step: ");
+    Graphic.setTextColor(
+      cursor == CURSOR_AUDIO_PIT_STEP ? GC_BLACK : GC_WHITE,
+      cursor == CURSOR_AUDIO_PIT_STEP ? GC_WHITE : GC_BLACK
+    );
+    Graphic.printf("%d\n", pit_step);
+    Graphic.setTextColor(GC_WHITE, GC_BLACK);
+    Graphic.printf("pit_target: ");
+    Graphic.setTextColor(
+      cursor == CURSOR_AUDIO_PIT_TARGET ? GC_BLACK : GC_WHITE,
+      cursor == CURSOR_AUDIO_PIT_TARGET ? GC_WHITE : GC_BLACK
+    );
+    Graphic.printf("%d\n", pit_target);
+    Graphic.setTextColor(GC_WHITE, GC_BLACK);
 
     int8_t joy1_x = Gamepad.get_joystick_data(JOY1_X);
 
-    // set note freq
-    if(joy1_x < -10) {
-      if(joy1_x < -64) {
-        if(wave_freq > 5) wave_freq = pow(wave_freq, 0.995);
-      } else {
-        if(wave_freq > 5) wave_freq = pow(wave_freq, 0.999);
-      }
-    } else if(joy1_x > 10) {
-      if(joy1_x > 64) {
-        if(wave_freq < 10000) wave_freq = pow(wave_freq, 1.005);
-      } else {
-        if(wave_freq < 10000) wave_freq = pow(wave_freq, 1.001);
-      }
-    }
-    // set note vol
-    if(Gamepad.is_btn_pressed(BTN_S1_UP)) {
-      if(wave_vol != 255) wave_vol++;
+    if(Gamepad.is_btn_pressed(BTN_S1_UP) || Gamepad.is_btn_pressed(BTN_UP)) {
+      if(cursor > 0) cursor--;
       sleep_ms(100);
     }
-    if(Gamepad.is_btn_pressed(BTN_S1_DOWN)) {
-      if(wave_vol != 0) wave_vol--;
+    if(Gamepad.is_btn_pressed(BTN_S1_DOWN) || Gamepad.is_btn_pressed(BTN_DOWN)) {
+      if(cursor < CURSOR_AUDIO_NUM-1) cursor++;
       sleep_ms(100);
     }
 
-    if(Gamepad.is_btn_pressed(BTN_UP) || Gamepad.is_btn_pressed(BTN_DOWN) || Gamepad.is_btn_pressed(BTN_LEFT) || Gamepad.is_btn_pressed(BTN_RIGHT))
-    {
-      // set vol env
-      if(Gamepad.is_btn_pressed(BTN_UP)) {
-        env_step++;
+    // adjust values
+    if(joy1_x < -JOY_LOW) {
+      switch(cursor) {
+        case CURSOR_AUDIO_MASTER_VOL:
+          if(joy1_x < -JOY_HIGH) {
+            if(master_vol > 10) master_vol -= 10;
+            else master_vol = 0;
+          } else {
+            if(master_vol > 0) master_vol--;
+          }
+          Audio.set_master_config(master_vol);
+          break;
+        case CURSOR_AUDIO_VOL_L:
+          if(vol_mix_l > 0) vol_mix_l--;
+          vol_mix_r = 254 - vol_mix_l;
+          Audio.set_mix(test_ch, vol_mix_l, vol_mix_r);
+          break;
+        case CURSOR_AUDIO_VOL_R:
+          if(vol_mix_r > 0) vol_mix_r--;
+          vol_mix_l = 254 - vol_mix_r;
+          Audio.set_mix(test_ch, vol_mix_l, vol_mix_r);
+          break;
+        case CURSOR_AUDIO_WAVE:
+          if(wave_num > WAVE_SQUARE_12) wave_num--;
+          Audio.set_wave(test_ch, (wave_t)wave_num);
+          break;
+        case CURSOR_AUDIO_WAVE_FREQ:
+          if(joy1_x < -JOY_HIGH) {
+            if(wave_freq > 5) wave_freq = pow(wave_freq, 0.995);
+          } else {
+            if(wave_freq > 5) wave_freq = pow(wave_freq, 0.999);
+          }
+          break;
+        case CURSOR_AUDIO_WAVE_VOL:
+          if(joy1_x < -JOY_HIGH) {
+            if(wave_vol > 10) wave_vol -= 10;
+            else wave_vol = 0;
+          } else {
+            if(wave_vol > 0) wave_vol--;
+          }
+          break;
+        case CURSOR_AUDIO_ENV_TICK:
+          if(env_tick > 10) env_tick = pow(env_tick, 0.99);
+          Audio.set_vol_env(test_ch, env_tick, env_step);
+          break;
+        case CURSOR_AUDIO_ENV_STEP:
+          if(env_step > 1) env_step--;
+          Audio.set_vol_env(test_ch, env_tick, env_step);
+          break;
+        case CURSOR_AUDIO_PIT_TICK:
+          if(pit_tick > -100000) pit_tick -= 1000;
+          Audio.set_pitch_env(test_ch, pit_tick, pit_target, pit_step);
+          break;
+        case CURSOR_AUDIO_PIT_STEP:
+          if(pit_step > 1) pit_step--;
+          Audio.set_pitch_env(test_ch, pit_tick, pit_target, pit_step);
+          break;
+        case CURSOR_AUDIO_PIT_TARGET:
+          pit_target--;
+          Audio.set_pitch_env(test_ch, pit_tick, pit_target, pit_step);
+          break;
       }
-      if(Gamepad.is_btn_pressed(BTN_DOWN)) {
-        env_step--;
-      }
-      // set vol env step
-      if(Gamepad.is_btn_pressed(BTN_LEFT)) {
-        if(env_tick > 10) env_tick = pow(env_tick, 0.99);
-      }
-      if(Gamepad.is_btn_pressed(BTN_RIGHT)) {
-        if(env_tick < 10000000) env_tick = pow(env_tick, 1.01);
-      }
-      Audio.set_vol_env(test_ch, env_tick, env_step);
       sleep_ms(100);
-    }
-
-    if(Gamepad.is_btn_pressed(BTN_S2_UP) || Gamepad.is_btn_pressed(BTN_S2_DOWN) || Gamepad.is_btn_pressed(BTN_S2_LEFT) || Gamepad.is_btn_pressed(BTN_S2_RIGHT)
-      || Gamepad.is_btn_pressed(BTN_SUB1) || Gamepad.is_btn_pressed(BTN_SUB2))
-    {
-      // set pitch env
-      if(Gamepad.is_btn_pressed(BTN_S2_UP)) {
-        pit_step++;
+    } else if(joy1_x > JOY_LOW) {
+      switch(cursor) {
+        case CURSOR_AUDIO_MASTER_VOL:
+          if(joy1_x > JOY_HIGH) {
+            if(master_vol < 245) master_vol += 10;
+            else master_vol = 255;
+          } else {
+            if(master_vol < 255) master_vol++;
+          }
+          Audio.set_master_config(master_vol);
+          break;
+        case CURSOR_AUDIO_VOL_L:
+          if(vol_mix_l < 254) vol_mix_l++;
+          vol_mix_r = 254 - vol_mix_l;
+          Audio.set_mix(test_ch, vol_mix_l, vol_mix_r);
+          break;
+        case CURSOR_AUDIO_VOL_R:
+          if(vol_mix_r < 254) vol_mix_r++;
+          vol_mix_l = 254 - vol_mix_r;
+          Audio.set_mix(test_ch, vol_mix_l, vol_mix_r);
+          break;
+        case CURSOR_AUDIO_WAVE:
+          if(wave_num < WAVE_SINE) wave_num++;
+          Audio.set_wave(test_ch, (wave_t)wave_num);
+          break;
+        case CURSOR_AUDIO_WAVE_FREQ:
+          if(joy1_x > JOY_HIGH) {
+            if(wave_freq < 10000) wave_freq = pow(wave_freq, 1.005);
+          } else {
+            if(wave_freq < 10000) wave_freq = pow(wave_freq, 1.001);
+          }
+          break;
+        case CURSOR_AUDIO_WAVE_VOL:
+          if(joy1_x > JOY_HIGH) {
+            if(wave_vol < 245) wave_vol += 10;
+            else wave_vol = 255;
+          } else {
+            if(wave_vol < 255) wave_vol++;
+          }
+          break;
+        case CURSOR_AUDIO_ENV_TICK:
+          if(env_tick < 10000000) env_tick = pow(env_tick, 1.01);
+          Audio.set_vol_env(test_ch, env_tick, env_step);
+          break;
+        case CURSOR_AUDIO_ENV_STEP:
+          if(env_step < 255) env_step++;
+          Audio.set_vol_env(test_ch, env_tick, env_step);
+          break;
+        case CURSOR_AUDIO_PIT_TICK:
+          if(pit_tick < 100000) pit_tick += 1000;
+          Audio.set_pitch_env(test_ch, pit_tick, pit_target, pit_step);
+          break;
+        case CURSOR_AUDIO_PIT_STEP:
+          if(pit_step < 255) pit_step++;
+          Audio.set_pitch_env(test_ch, pit_tick, pit_target, pit_step);
+          break;
+        case CURSOR_AUDIO_PIT_TARGET:
+          pit_target++;
+          Audio.set_pitch_env(test_ch, pit_tick, pit_target, pit_step);
+          break;
       }
-      if(Gamepad.is_btn_pressed(BTN_S2_DOWN)) {
-        pit_step--;
-      }
-      // set pitch env step
-      if(Gamepad.is_btn_pressed(BTN_S2_LEFT)) {
-        pit_tick -= 1000;
-      }
-      if(Gamepad.is_btn_pressed(BTN_S2_RIGHT)) {
-        pit_tick += 1000;
-      }
-      // set pitch env target
-      if(Gamepad.is_btn_pressed(BTN_SUB1)) {
-        pit_target--;
-      }
-      if(Gamepad.is_btn_pressed(BTN_SUB2)) {
-        pit_target++;
-      }
-      Audio.set_pitch_env(test_ch, pit_tick, pit_target, pit_step);
-      sleep_ms(100);
-    }
-
-    // set wave
-    if(Gamepad.is_btn_pressed(BTN_SL) || Gamepad.is_btn_pressed(BTN_SR)) {
-      if(Gamepad.is_btn_pressed(BTN_SL)) {
-        if(wave_num == WAVE_SQUARE_12) wave_num = WAVE_SINE;
-        else wave_num--;
-      }
-      if(Gamepad.is_btn_pressed(BTN_SR)) {
-        if(wave_num == WAVE_SINE) wave_num = WAVE_SQUARE_12;
-        else wave_num++;
-      }
-      Audio.set_wave(test_ch, (wave_t)wave_num);
-      sleep_ms(100);
-    }
-
-    // set master volume
-    if(Gamepad.is_btn_pressed(BTN_SELECT) || Gamepad.is_btn_pressed(BTN_START)) {
-      if(Gamepad.is_btn_pressed(BTN_START)) {
-        if(master_vol < 255) master_vol += 5;
-      }
-      if(Gamepad.is_btn_pressed(BTN_SELECT)) {
-        if(master_vol > 5) master_vol -= 5;
-      }
-      Audio.set_master_config(master_vol);
-      sleep_ms(100);
-    }
-
-    // set LR volume
-    if(Gamepad.is_btn_pressed(BTN_ZL) || Gamepad.is_btn_pressed(BTN_ZR)) {
-      if(Gamepad.is_btn_pressed(BTN_ZL)) {
-        if(vol_mix_l < 254) vol_mix_l += 1;
-        vol_mix_r = 254 - vol_mix_l;
-      }
-      if(Gamepad.is_btn_pressed(BTN_ZR)) {
-        if(vol_mix_l > 1) vol_mix_l -= 1;
-        vol_mix_r = 254 - vol_mix_l;
-      }
-      Audio.set_mix(test_ch, vol_mix_l, vol_mix_r);
       sleep_ms(100);
     }
 
@@ -204,18 +320,37 @@ void menu_audio_test(void) {
       Audio.stop_music();
     }
     if(Gamepad.is_btn_pressed(BTN_B)) {
-      if(wave_num == WAVE_NOISE) {
-        Audio.play_wave(test_ch, wave_freq/1000, wave_vol);
-      } else {
-        Audio.play_wave(test_ch, wave_freq, wave_vol);
-      }
+      Audio.play_wave(test_ch, wave_freq, wave_vol);
     }
     if(Gamepad.is_btn_pressed(BTN_Y)) {
       Audio.play_wave(test_ch, wave_freq, 0);
     }
 
+    if(Gamepad.is_btn_pressed(BTN_SELECT)) {
+      enable_piano = !enable_piano;
+      sleep_ms(100);
+    }
+
+    if(enable_piano != enable_piano_prev) {
+      if(!enable_piano) {
+        Graphic.fill_rect(0, 180, 480, 130, GC_BLACK);
+      } else {
+        // draw piano keyboard
+        for(int i=0; i<16; i++) {
+          Graphic.fill_rect((480/16)*i, 180, (480/16), 130, GC_WHITE);
+          Graphic.draw_rect((480/16)*i, 180, (480/16), 130, GC_BLACK);
+        }
+        for(int i=0; i<16; i++) {
+          if(i == 2 || i == 6 || i == 9 || i == 13 || i == 15) continue;
+          Graphic.fill_rect((480/16)*i+16, 181, 26, 80, GC_BLACK);
+          Graphic.draw_rect((480/16)*i+16, 181, 26, 80, GC_WHITE);
+        }
+      }
+      enable_piano_prev = enable_piano;
+    }
+
     // play piano keyboard
-    if(Touchscreen.is_touched()) {
+    if(enable_piano && Touchscreen.is_touched()) {
       point = Touchscreen.get_touch_point();
 
       // black keys
