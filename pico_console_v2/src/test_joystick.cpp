@@ -13,8 +13,8 @@ void menu_joystick_test(void) {
   uint16_t prev_pos1_x, prev_pos1_y;
   uint16_t prev_pos2_x, prev_pos2_y;
 
-  Graphic.drawRect(160-72, 160-72, 128+15, 128+15, LCD_WHITE);
-  Graphic.drawRect(320-72, 160-72, 128+15, 128+15, LCD_WHITE);
+  Graphic.drawRect(160-72, 160-72, 128+15, 128+15, GC_WHITE);
+  Graphic.drawRect(320-72, 160-72, 128+15, 128+15, GC_WHITE);
 
   Gamepad.set_enable(true, true);
 
@@ -28,11 +28,11 @@ void menu_joystick_test(void) {
     uint16_t pos1_y = 160 + (joy1_y >> 1);
 
     if(pos1_x != prev_pos1_x || pos1_y != prev_pos1_y) {
-      Graphic.fillRect(prev_pos1_x-7,prev_pos1_y-7,14,14,LCD_BLACK);
-      Graphic.drawCircle(159,159,71,LCD_WHITE);
-      Graphic.drawLine(88,160,88+128+15,160,LCD_WHITE);
-      Graphic.drawLine(160,88,160,88+128+15,LCD_WHITE);
-      Graphic.fillRect(pos1_x-7,pos1_y-7,14,14,LCD_WHITE);
+      Graphic.fillRect(prev_pos1_x-7,prev_pos1_y-7,14,14,GC_BLACK);
+      Graphic.drawCircle(159,159,71,GC_WHITE);
+      Graphic.drawLine(88,160,88+128+15,160,GC_WHITE);
+      Graphic.drawLine(160,88,160,88+128+15,GC_WHITE);
+      Graphic.fillRect(pos1_x-7,pos1_y-7,14,14,GC_WHITE);
       prev_pos1_x = pos1_x;
       prev_pos1_y = pos1_y;
 
@@ -48,11 +48,11 @@ void menu_joystick_test(void) {
     uint16_t pos2_y = 160 + (joy2_y >> 1);
 
     if(pos2_x != prev_pos2_x || pos2_y != prev_pos2_y) {
-      Graphic.fillRect(prev_pos2_x-7,prev_pos2_y-7,14,14,LCD_BLACK);
-      Graphic.drawCircle(319,159,71,LCD_WHITE);
-      Graphic.drawLine(248,160,248+128+15,160,LCD_WHITE);
-      Graphic.drawLine(320,88,320,88+128+15,LCD_WHITE);
-      Graphic.fillRect(pos2_x-7,pos2_y-7,14,14,LCD_WHITE);
+      Graphic.fillRect(prev_pos2_x-7,prev_pos2_y-7,14,14,GC_BLACK);
+      Graphic.drawCircle(319,159,71,GC_WHITE);
+      Graphic.drawLine(248,160,248+128+15,160,GC_WHITE);
+      Graphic.drawLine(320,88,320,88+128+15,GC_WHITE);
+      Graphic.fillRect(pos2_x-7,pos2_y-7,14,14,GC_WHITE);
       prev_pos2_x = pos2_x;
       prev_pos2_y = pos2_y;
 

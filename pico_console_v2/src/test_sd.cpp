@@ -79,10 +79,10 @@ void ls_cursor(const char *dir, int cursor, char* cursor_path, uint8_t* cursor_t
          attributes string. */
         if(count == cursor) {
           strncpy(cursor_path, fno.fname, 512);
-          Graphic.set_text_color(LCD_BLACK, LCD_WHITE);
+          Graphic.set_text_color(GC_BLACK, GC_WHITE);
           *cursor_type = type;
         } else {
-          Graphic.set_text_color(LCD_WHITE, LCD_BLACK);
+          Graphic.set_text_color(GC_WHITE, GC_BLACK);
         }
         // Graphic.printf("%s [%s] [size=%llu]\n", fno.fname, pcAttrib, fno.fsize);
         Graphic.printf("%s [%s]\n", fno.fname, pcAttrib);
@@ -152,7 +152,7 @@ void menu_sd_test(void) {
 
     if(need_display_update) {
       need_display_update = false;
-      Graphic.fillRect(0,16*2,480,(320-32),LCD_BLACK);
+      Graphic.fillRect(0,16*2,480,(320-32),GC_BLACK);
       if(status == SD_MOUNTED) {
         if(displaying_info) {
           Graphic.print("press START to hide info\n");
@@ -176,7 +176,7 @@ void menu_sd_test(void) {
             }
           }
           Graphic.set_font(G_FONT_5X8);
-          Graphic.set_text_color(LCD_WHITE, LCD_BLACK);
+          Graphic.set_text_color(GC_WHITE, GC_BLACK);
         }
       }
     }

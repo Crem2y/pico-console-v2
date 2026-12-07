@@ -151,9 +151,9 @@ int main() { // uses core 0 to sub core
   LOGI("PSRAM ok\n");
 #endif
   Graphic.begin();
-  Graphic.fillScreen(LCD_BLACK);
+  Graphic.fillScreen(GC_BLACK);
   Graphic.set_bright(750);
-  Graphic.setTextColor(LCD_WHITE, LCD_BLACK);
+  Graphic.setTextColor(GC_WHITE, GC_BLACK);
   Graphic.setTextSize(1);
   Graphic.set_font(G_FONT_5X8);
   LOGI("LCD ok\n");
@@ -264,7 +264,7 @@ void core1_entry() { // uses core 1 to main core
   // boot animation
   Graphic.setTextSize(2);
   for(int i=0; i<160; i+=1) {
-    Graphic.fillRect(150, i-1, (6*2*15), 1, LCD_BLACK);
+    Graphic.fillRect(150, i-1, (6*2*15), 1, GC_BLACK);
     Graphic.setCursor(150,i);
     Graphic.print("PICO CONSOLE V2");
     sleep_ms(10);
@@ -312,7 +312,7 @@ void core1_entry() { // uses core 1 to main core
     if(system_time_elapsed_ms(now_time, display_time_ms) > 1000) {
       display_time_ms = now_time;
       if(display_text) {
-        Graphic.fillRect(206,200,(6*11),8,LCD_BLACK);
+        Graphic.fillRect(206,200,(6*11),8,GC_BLACK);
       } else {
         Graphic.setCursor(206,200);
         Graphic.print("press START");
@@ -329,7 +329,7 @@ void core1_entry() { // uses core 1 to main core
       }
     } else {
       if(display_bridge_status) {
-        Graphic.fillRect(162,240,(26*6),8,LCD_BLACK);
+        Graphic.fillRect(162,240,(26*6),8,GC_BLACK);
         display_bridge_status = false;
       }
     }
@@ -365,8 +365,8 @@ void core1_entry() { // uses core 1 to main core
   uint8_t cursor_x_old = 0;
 
 main_menu_loop:
-  Graphic.fillScreen(LCD_BLACK);
-  Graphic.setTextColor(LCD_WHITE, LCD_BLACK);
+  Graphic.fillScreen(GC_BLACK);
+  Graphic.setTextColor(GC_WHITE, GC_BLACK);
 
   while (1) {
     Graphic.setTextSize(2);
@@ -422,7 +422,7 @@ main_menu_loop:
       }
 
       if(!Gamepad.is_btn_pressed(BTN_SELECT) && (Gamepad.is_btn_pressed(BTN_A) || Gamepad.is_btn_pressed(BTN_START))) {
-        Graphic.fillScreen(LCD_BLACK);
+        Graphic.fillScreen(GC_BLACK);
         switch (cursor_x)
         {
         case MAIN_SYSTEM_INFO:

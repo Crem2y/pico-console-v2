@@ -63,13 +63,13 @@ void menu_audio_test(void) {
 
   // draw piano keyboard
   for(int i=0; i<16; i++) {
-    Graphic.fill_rect((480/16)*i, 180, (480/16), 130, LCD_WHITE);
-    Graphic.draw_rect((480/16)*i, 180, (480/16), 130, LCD_BLACK);
+    Graphic.fill_rect((480/16)*i, 180, (480/16), 130, GC_WHITE);
+    Graphic.draw_rect((480/16)*i, 180, (480/16), 130, GC_BLACK);
   }
   for(int i=0; i<16; i++) {
     if(i == 2 || i == 6 || i == 9 || i == 13 || i == 15) continue;
-    Graphic.fill_rect((480/16)*i+16, 181, 26, 80, LCD_BLACK);
-    Graphic.draw_rect((480/16)*i+16, 181, 26, 80, LCD_WHITE);
+    Graphic.fill_rect((480/16)*i+16, 181, 26, 80, GC_BLACK);
+    Graphic.draw_rect((480/16)*i+16, 181, 26, 80, GC_WHITE);
   }
 
   while(1) {
