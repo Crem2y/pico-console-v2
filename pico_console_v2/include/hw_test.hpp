@@ -10,6 +10,7 @@
 
 // common
 #include "common.h"
+#include "v2_hw_def.h"
 
 // drivers
 #include "uart_rx.h"
@@ -40,6 +41,32 @@
 #include "vibration.hpp"
 #include "imu.hpp"
 #include "ir_link.hpp"
+
+// hw lib
+extern sdCard Sd;
+
+// middleware lib 
+extern bridgeProtocol Bridge;
+extern bridgeControl SouthBridge;
+#if ENABLE_RFBRIDGE
+extern bridgeProtocol BridgeRf;
+extern bridgeControl RfBridge;
+#endif
+extern power Power;
+extern charger Charger;
+#if !ENABLE_HW_LED && ENABLE_SW_LED
+extern ledControl LedCtrl;
+#else
+extern ledControl LedCtrl;
+#endif
+extern gamepad Gamepad;
+extern graphicSystem Graphic;
+extern audioSystem Audio;
+extern temperature Temperature;
+extern vibration Vibration;
+extern touchscreen Touchscreen;
+extern imu Imu;
+extern irLink Ir;
 
 enum menu_main {
   MAIN_SYSTEM_INFO,
