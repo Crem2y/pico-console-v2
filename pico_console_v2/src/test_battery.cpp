@@ -24,7 +24,6 @@ void menu_bat_test(void) {
   uint16_t max_charge_current = Charger.get_max_charge_current();
 
   uint8_t cursor = CURSOR_BATTERY_CHARGE_ENABLE;
-  uint8_t prev_cursor = CURSOR_BATTERY_CHARGE_ENABLE;
 
   while(1) {
     sleep_ms(100);
@@ -36,20 +35,18 @@ void menu_bat_test(void) {
     Graphic.printf("Charging : %s | Fault : 0x%02X\n", Charger.get_charging_status() ? "Yes" : "No ", Charger.get_fault_status());
   
     Graphic.printf("Charge enabled : ");
-    if(cursor == CURSOR_BATTERY_CHARGE_ENABLE) {
-      Graphic.setTextColor(GC_BLACK, GC_WHITE);
-    } else {
-      Graphic.setTextColor(GC_WHITE, GC_BLACK);
-    }
+    Graphic.setTextColor(
+      cursor == CURSOR_BATTERY_CHARGE_ENABLE ? GC_BLACK : GC_WHITE,
+      cursor == CURSOR_BATTERY_CHARGE_ENABLE ? GC_WHITE : GC_BLACK
+    );
     Graphic.printf("%s\n", Charger.get_charge_enable() ? "Yes" : "No ");
     Graphic.setTextColor(GC_WHITE, GC_BLACK);
 
     Graphic.printf("Max current : ");
-    if(cursor == CURSOR_BATTERY_MAX_CURRENT) {
-      Graphic.setTextColor(GC_BLACK, GC_WHITE);
-    } else {
-      Graphic.setTextColor(GC_WHITE, GC_BLACK);
-    }
+    Graphic.setTextColor(
+      cursor == CURSOR_BATTERY_MAX_CURRENT ? GC_BLACK : GC_WHITE,
+      cursor == CURSOR_BATTERY_MAX_CURRENT ? GC_WHITE : GC_BLACK
+    );
     Graphic.printf("%d", max_charge_current);
     Graphic.setTextColor(GC_WHITE, GC_BLACK);
     Graphic.printf("mA (set by %d mA) \n", Charger.get_max_charge_current());
