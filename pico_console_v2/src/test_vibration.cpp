@@ -27,43 +27,38 @@ void menu_vibration_test(void) {
   uint8_t power_l = 20, power_r = 20;
 
   uint8_t cursor = CURSOR_VIBRATION_LRA_L_FREQ;
-  uint8_t prev_cursor = CURSOR_VIBRATION_LRA_L_FREQ;
 
   while(1) {
     sleep_ms(100);
 
     Graphic.setCursor(0,16*3);
     Graphic.printf("LRA(L) : freq: ");
-    if(cursor == CURSOR_VIBRATION_LRA_L_FREQ) {
-      Graphic.setTextColor(GC_BLACK, GC_WHITE);
-    } else {
-      Graphic.setTextColor(GC_WHITE, GC_BLACK);
-    }
+    Graphic.setTextColor(
+      cursor == CURSOR_VIBRATION_LRA_L_FREQ ? GC_BLACK : GC_WHITE,
+      cursor == CURSOR_VIBRATION_LRA_L_FREQ ? GC_WHITE : GC_BLACK
+    );
     Graphic.printf("% 5d", freq_l);
     Graphic.setTextColor(GC_WHITE, GC_BLACK);
     Graphic.printf(", power: ");
-    if(cursor == CURSOR_VIBRATION_LRA_L_POWER) {
-      Graphic.setTextColor(GC_BLACK, GC_WHITE);
-    } else {
-      Graphic.setTextColor(GC_WHITE, GC_BLACK);
-    }
+    Graphic.setTextColor(
+      cursor == CURSOR_VIBRATION_LRA_L_POWER ? GC_BLACK : GC_WHITE,
+      cursor == CURSOR_VIBRATION_LRA_L_POWER ? GC_WHITE : GC_BLACK
+    );
     Graphic.printf("% 4d\n", power_l);
     Graphic.setTextColor(GC_WHITE, GC_BLACK);
 
     Graphic.printf("LRA(R) : freq: ");
-    if(cursor == CURSOR_VIBRATION_LRA_R_FREQ) {
-      Graphic.setTextColor(GC_BLACK, GC_WHITE);
-    } else {
-      Graphic.setTextColor(GC_WHITE, GC_BLACK);
-    }
+    Graphic.setTextColor(
+      cursor == CURSOR_VIBRATION_LRA_R_FREQ ? GC_BLACK : GC_WHITE,
+      cursor == CURSOR_VIBRATION_LRA_R_FREQ ? GC_WHITE : GC_BLACK
+    );
     Graphic.printf("% 5d", freq_r);
     Graphic.setTextColor(GC_WHITE, GC_BLACK);
     Graphic.printf(", power: ");
-    if(cursor == CURSOR_VIBRATION_LRA_R_POWER) {
-      Graphic.setTextColor(GC_BLACK, GC_WHITE);
-    } else {
-      Graphic.setTextColor(GC_WHITE, GC_BLACK);
-    }
+    Graphic.setTextColor(
+      cursor == CURSOR_VIBRATION_LRA_R_POWER ? GC_BLACK : GC_WHITE,
+      cursor == CURSOR_VIBRATION_LRA_R_POWER ? GC_WHITE : GC_BLACK
+    );
     Graphic.printf("% 4d\n", power_r);
     Graphic.setTextColor(GC_WHITE, GC_BLACK);
 
