@@ -92,27 +92,6 @@
 #define ILI9488_MADCTL_BGR 0x08  ///< Blue-Green-Red pixel order
 #define ILI9488_MADCTL_MH  0x04  ///< LCD refresh right to left
 
-// Color definitions
-#define ILI9488_BLACK       0x0000  ///<   0,   0,   0
-#define ILI9488_NAVY        0x000F  ///<   0,   0, 123
-#define ILI9488_DARKGREEN   0x03E0  ///<   0, 125,   0
-#define ILI9488_DARKCYAN    0x03EF  ///<   0, 125, 123
-#define ILI9488_MAROON      0x7800  ///< 123,   0,   0
-#define ILI9488_PURPLE      0x780F  ///< 123,   0, 123
-#define ILI9488_OLIVE       0x7BE0  ///< 123, 125,   0
-#define ILI9488_LIGHTGREY   0xC618  ///< 198, 195, 198
-#define ILI9488_DARKGREY    0x7BEF  ///< 123, 125, 123
-#define ILI9488_BLUE        0x001F  ///<   0,   0, 255
-#define ILI9488_GREEN       0x07E0  ///<   0, 255,   0
-#define ILI9488_CYAN        0x07FF  ///<   0, 255, 255
-#define ILI9488_RED         0xF800  ///< 255,   0,   0
-#define ILI9488_MAGENTA     0xF81F  ///< 255,   0, 255
-#define ILI9488_YELLOW      0xFFE0  ///< 255, 255,   0
-#define ILI9488_WHITE       0xFFFF  ///< 255, 255, 255
-#define ILI9488_ORANGE      0xFD20  ///< 255, 165,   0
-#define ILI9488_GREENYELLOW 0xAFE5  ///< 173, 255,  41
-#define ILI9488_PINK        0xFC18  ///< 255, 130, 198
-
 #define LCD_BACKLIGHT_MAX 1000
 
 class ili9488_40 {

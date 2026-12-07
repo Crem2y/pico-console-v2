@@ -27,10 +27,10 @@ void menu_touch_test(void) {
         Graphic.setCursor(0,16);
         Graphic.printf("x: % 4d, y: % 4d", point.x, point.y);
         if(prev_point.x != -1 && prev_point.y != -1) {
-          Graphic.drawLine(prev_point.x, prev_point.y, point.x, point.y, LCD_WHITE);
+          Graphic.drawLine(prev_point.x, prev_point.y, point.x, point.y, GC_WHITE);
         } else {
-          //Lcd.fillCircle(point.x, point.y, 1, LCD_WHITE);
-          Graphic.drawPixel(point.x, point.y, LCD_WHITE);
+          //Lcd.fillCircle(point.x, point.y, 1, GC_WHITE);
+          Graphic.drawPixel(point.x, point.y, GC_WHITE);
         }
         prev_point = point;
       }
@@ -39,7 +39,7 @@ void menu_touch_test(void) {
     }
 
     if(Gamepad.is_btn_pressed(BTN_START)) {
-      Graphic.fillRect(0,32,480,(320-40),LCD_BLACK);
+      Graphic.fillRect(0,32,480,(320-40),GC_BLACK);
     }
 
     if(Gamepad.is_btn_pressed(BTN_SELECT) && Gamepad.is_btn_pressed(BTN_START)) {

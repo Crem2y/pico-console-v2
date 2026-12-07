@@ -39,12 +39,12 @@ void menu_ir_test(void) {
         // display signal
         int x = 25;
         int signal = 1;
-        Graphic.fillRect(0, 160, 480, 50, LCD_BLACK);
+        Graphic.fillRect(0, 160, 480, 50, GC_BLACK);
         for(int i=0; i<Ir.get_raw_data_pulses(); i++) {
           if(signal) {
-            Graphic.fillRect(x, 160, ((uint16_t*)Ir.rx_data_buf)[i] / 200, 50, LCD_WHITE);
+            Graphic.fillRect(x, 160, ((uint16_t*)Ir.rx_data_buf)[i] / 200, 50, GC_WHITE);
           } else {
-            Graphic.fillRect(x, 160+49, ((uint16_t*)Ir.rx_data_buf)[i] / 200, 1, LCD_WHITE);
+            Graphic.fillRect(x, 160+49, ((uint16_t*)Ir.rx_data_buf)[i] / 200, 1, GC_WHITE);
           }
           x += ((uint16_t*)Ir.rx_data_buf)[i] / 200;
           if (x > 480) break;
@@ -65,7 +65,7 @@ void menu_ir_test(void) {
       temp++;
       if(temp > IR_FORMAT_NEC) temp = IR_FORMAT_MANUAL;
       Ir.set_enable_rx(true, (enum ir_format)temp);
-      Graphic.fillRect(0,16*3,480,(320-56),LCD_BLACK);
+      Graphic.fillRect(0,16*3,480,(320-56),GC_BLACK);
     }
 
     if(Gamepad.is_btn_pressed(BTN_A)) {

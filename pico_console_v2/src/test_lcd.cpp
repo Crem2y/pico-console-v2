@@ -20,21 +20,21 @@ void menu_lcd_test(void) {
 
     switch(count) {
       case 0:
-        Graphic.fillRect(0,16,480,(320-24),LCD_WHITE);
+        Graphic.fillRect(0,16,480,(320-24),GC_WHITE);
         break;
       case 1:
-        Graphic.fillRect(0,16,480,(320-24),LCD_RED);
+        Graphic.fillRect(0,16,480,(320-24),GC_RED);
         break;
       case 2:
-        Graphic.fillRect(0,16,480,(320-24),LCD_GREEN);
+        Graphic.fillRect(0,16,480,(320-24),GC_GREEN);
         break;
       case 3:
-        Graphic.fillRect(0,16,480,(320-24),LCD_BLUE);
+        Graphic.fillRect(0,16,480,(320-24),GC_BLUE);
         break;
       case 4:
-        Graphic.fillRect(0,16,480,(320-24),LCD_BLACK);
+        Graphic.fillRect(0,16,480,(320-24),GC_BLACK);
         for(int i=0; i<30; i++) {
-          Graphic.setTextColor(color, LCD_BLACK);
+          Graphic.setTextColor(color, GC_BLACK);
           Graphic.setCursor(0+(rand() % (480-(6*2*8))), 16+(rand() % (320-24-(8*2))));
           Graphic.print("LCD test");
           color = rand();
@@ -42,7 +42,7 @@ void menu_lcd_test(void) {
         break;
     }
 
-    Graphic.setTextColor(LCD_WHITE, LCD_BLACK);
+    Graphic.setTextColor(GC_WHITE, GC_BLACK);
     Graphic.setCursor((480-(6*2*12)), 0);
     Graphic.printf("% 3.3f fps ", (1000000.0f / system_time_elapsed_us(get_system_time_us(), start_time)));
 
@@ -50,7 +50,7 @@ void menu_lcd_test(void) {
     if(count > 4) count = 0;
 
     if(Gamepad.is_btn_pressed(BTN_SELECT) && Gamepad.is_btn_pressed(BTN_START)) {
-      Graphic.setTextColor(LCD_WHITE, LCD_BLACK);
+      Graphic.setTextColor(GC_WHITE, GC_BLACK);
       return;
     }
   }

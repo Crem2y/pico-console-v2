@@ -38,15 +38,23 @@
 #define GRAPHIC_BLOCK_COUNT_H (ILI9488_TFTWIDTH / GRAPHIC_BLOCK_SIZE)
 #define GRAPHIC_BLOCK_COUNT_V (ILI9488_TFTHEIGHT / GRAPHIC_BLOCK_SIZE)
 
-enum GRAPHIC_COLOR16 {
-  GC_BLACK   = 0x0000,
-  GC_BLUE    = 0x001F,
-  GC_RED     = 0xF800,
-  GC_GREEN   = 0x07E0,
-  GC_CYAN    = 0x07FF,
+enum graphic_color16 { // RGB656 with ANSI 16 color codes
+  GC_BLACK = 0x0000,
+  GC_DARK_RED = 0x8000,
+  GC_DARK_GREEN = 0x0400,
+  GC_DARK_YELLOW = 0x8400,
+  GC_DARK_BLUE = 0x0010,
+  GC_DARK_MAGENTA = 0x8010,
+  GC_DARK_CYAN = 0x0410,
+  GC_LIGHT_GRAY = 0xC618,
+  GC_DARK_GRAY = 0x8410,
+  GC_RED = 0xF800,
+  GC_GREEN = 0x07E0,
+  GC_YELLOW = 0xFFE0,
+  GC_BLUE = 0x001F,
   GC_MAGENTA = 0xF81F,
-  GC_YELLOW  = 0xFFE0,
-  GC_WHITE   = 0xFFFF
+  GC_CYAN = 0x07FF,
+  GC_WHITE = 0xFFFF
 };
 
 typedef uint16_t g_color_t;
@@ -67,17 +75,6 @@ typedef struct _g_rect_t {
 enum g_font {
   G_FONT_5X8,
   G_FONT_16,
-};
-
-enum LCD_COLOR {
-  LCD_BLACK = 0x0000,
-  LCD_BLUE = 0x001F,
-  LCD_RED = 0xF800,
-  LCD_GREEN = 0x07E0,
-  LCD_CYAN = 0x07FF,
-  LCD_MAGENTA = 0xF81F,
-  LCD_YELLOW = 0xFFE0,
-  LCD_WHITE = 0xFFFF
 };
 
 class graphicSystem {
