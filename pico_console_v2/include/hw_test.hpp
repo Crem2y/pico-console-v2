@@ -68,28 +68,6 @@ extern touchscreen Touchscreen;
 extern imu Imu;
 extern irLink Ir;
 
-enum menu_main {
-  MAIN_SYSTEM_INFO,
-  MAIN_BTN_TEST,
-  MAIN_JOYSTICK_TEST,
-#if ENABLE_LED
-  MAIN_LED_TEST,
-#endif
-#if ENABLE_PSRAM
-  MAIN_PSRAM_TEST,
-#endif
-  MAIN_LCD_TEST,
-  MAIN_TOUCH_TEST,
-  MAIN_AUDIO_TEST,
-  MAIN_VIBRATION_TEST,
-  MAIN_BAT_TEST,
-  MAIN_TEMP_TEST,
-  MAIN_IR_TEST,
-  MAIN_IMU_TEST,
-  MAIN_SD_TEST,
-  MAIN_USB_TEST,
-};
-
 void menu_system_info();
 void menu_btn_test();
 void menu_joystick_test();
