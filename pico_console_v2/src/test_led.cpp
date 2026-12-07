@@ -2,15 +2,6 @@
 #include "common.h"
 #include "hw_test.hpp"
 
-enum cursor_led {
-  CURSOR_LED_BUILTIN = 0,
-  CURSOR_LED_1,
-  CURSOR_LED_2,
-  CURSOR_LED_3,
-  CURSOR_LED_4,
-  CURSOR_LED_NUM
-};
-
 #if ENABLE_LED
 void menu_led_test(void) {
   Graphic.setTextSize(1);
@@ -21,9 +12,9 @@ void menu_led_test(void) {
   Graphic.print("LED test");
 
   Graphic.setCursor(0,16);
-  Graphic.print("Press X to change mode");
+  Graphic.print("UP/DOWN: Select, LEFT/RIGHT: Adjust");
 
-  uint8_t now_mode[CURSOR_LED_NUM] = {
+  int8_t now_mode[LED_CTRL_NUM] = {
     LED_BLINK_REPEAT,
     LED_OFF,
     LED_OFF,
@@ -55,52 +46,73 @@ void menu_led_test(void) {
   Graphic.print("LED_3       :\n");
   Graphic.print("LED_4       :\n");
 
-  uint8_t cursor = CURSOR_LED_BUILTIN;
-  uint8_t prev_cursor = CURSOR_LED_BUILTIN;
+  for(int i=0; i<LED_CTRL_NUM; i++) {
+    Graphic.setCursor(12*14, 16*(2 + i));
+    Graphic.printf("%s", led_mode_string[now_mode[i]]);
+  }
+
+  uint8_t cursor = LED_CTRL_BUILT_IN;
+  uint8_t prev_cursor = LED_CTRL_BUILT_IN;
+  bool cursor_updated = true;
 
   while(1) {
     sleep_ms(100);
-
 
     if(Gamepad.is_btn_pressed(BTN_S1_UP) || Gamepad.is_btn_pressed(BTN_UP)) {
       if(cursor > 0) cursor--;
     }
     if(Gamepad.is_btn_pressed(BTN_S1_DOWN) || Gamepad.is_btn_pressed(BTN_DOWN)) {
-      if(cursor < CURSOR_LED_NUM-1) cursor++;
+      if(cursor < LED_CTRL_NUM-1) cursor++;
     }
 
-    if(Gamepad.is_btn_pressed(BTN_X)) {
-      now_mode[cursor]++;
-      if(cursor == CURSOR_LED_BUILTIN && now_mode[cursor] > LED_BLINK_REPEAT) {
-        now_mode[cursor] = (uint8_t)LED_OFF;
+    if(Gamepad.is_btn_pressed(BTN_S1_LEFT) || Gamepad.is_btn_pressed(BTN_LEFT)) {
+      now_mode[cursor]--;
+      if(cursor == LED_CTRL_BUILT_IN && now_mode[cursor] < LED_OFF) {
+        now_mode[cursor] = (int8_t)LED_BLINK_REPEAT;
       }
-      if(now_mode[cursor] > LED_BREATHING_REPEAT) {
-        now_mode[cursor] = (uint8_t)LED_OFF;
+      if(now_mode[cursor] < LED_OFF) {
+        now_mode[cursor] = (int8_t)LED_BREATHING_REPEAT;
       }
 
+      cursor_updated = true;
+    }
+    if(Gamepad.is_btn_pressed(BTN_S1_RIGHT) || Gamepad.is_btn_pressed(BTN_RIGHT)) {
+      now_mode[cursor]++;
+      if(cursor == LED_CTRL_BUILT_IN && now_mode[cursor] > LED_BLINK_REPEAT) {
+        now_mode[cursor] = (int8_t)LED_OFF;
+      }
+      if(now_mode[cursor] > LED_BREATHING_REPEAT) {
+        now_mode[cursor] = (int8_t)LED_OFF;
+      }
+
+      cursor_updated = true;
+    }
+
+    if(cursor_updated) {
       if(now_mode[cursor] == LED_BLINK_ONCE || now_mode[cursor] == LED_BLINK_REPEAT) {
         led_config.update_interval_ms = 500;
       } else if(now_mode[cursor] == LED_BRIGHTER || now_mode[cursor] == LED_DARKER ||
           now_mode[cursor] == LED_BREATHING_ONCE || now_mode[cursor] == LED_BREATHING_REPEAT) {
         led_config.update_interval_ms = 20;
       } else if(now_mode[cursor] > LED_BREATHING_REPEAT) {
-        now_mode[cursor] = (uint8_t)LED_OFF;
+        now_mode[cursor] = (int8_t)LED_OFF;
       }
       led_config.mode = (enum led_ctrl_mode)now_mode[cursor];
 
       LedCtrl.set_config((led_ctrl_name)cursor, led_config);
+      Graphic.setCursor(12*14, 16*(2 + cursor));
+      Graphic.setTextColor(GC_BLACK, GC_WHITE);
+      Graphic.printf("%s", led_mode_string[now_mode[cursor]]);
+      cursor_updated = false;
     }
-
-    for(int i=0; i<CURSOR_LED_NUM; i++) {
-      if(i == cursor) {
-        Graphic.setCursor(12*14, 16*(2 + i));
-        Graphic.setTextColor(GC_BLACK, GC_WHITE);
-        Graphic.printf("%s", led_mode_string[now_mode[i]]);
-      } else {
-        Graphic.setCursor(12*14, 16*(2 + i));
-        Graphic.setTextColor(GC_WHITE, GC_BLACK);
-        Graphic.printf("%s", led_mode_string[now_mode[i]]);
-      }
+    if(cursor != prev_cursor) {
+      Graphic.setCursor(12*14, 16*(2 + prev_cursor));
+      Graphic.setTextColor(GC_WHITE, GC_BLACK);
+      Graphic.printf("%s", led_mode_string[now_mode[prev_cursor]]);
+      Graphic.setCursor(12*14, 16*(2 + cursor));
+      Graphic.setTextColor(GC_BLACK, GC_WHITE);
+      Graphic.printf("%s", led_mode_string[now_mode[cursor]]);
+      prev_cursor = cursor;
     }
 
     if(Gamepad.is_btn_pressed(BTN_SELECT) && Gamepad.is_btn_pressed(BTN_START)) {
