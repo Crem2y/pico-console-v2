@@ -78,6 +78,7 @@ void menu_led_test();
 void menu_psram_test();
 #endif
 void menu_lcd_test();
+void menu_graphic_test();
 void menu_touch_test();
 void menu_audio_test();
 void menu_vibration_test();

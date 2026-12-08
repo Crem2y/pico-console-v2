@@ -52,6 +52,7 @@ add_executable(${PROJECT_NAME}
   src/test_led.cpp
   src/test_psram.cpp
   src/test_lcd.cpp
+  src/test_graphic.cpp
   src/test_touch.cpp
   src/test_audio.cpp
   src/test_vibration.cpp
@@ -76,6 +77,7 @@ target_link_libraries(${PROJECT_NAME}
   pico_stdlib
   pico_multicore
   pico_bootsel_via_double_reset # Double tap reset into bootrom
+  hardware_interp
   common
   lib
   driver
