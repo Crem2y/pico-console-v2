@@ -268,55 +268,63 @@ void menu_graphic_test(void) {
   int canvas_width = 480;
   int canvas_height = 320-16-8;
 
-  uint16_t dst_width = 125;
-  uint16_t dst_height = 125;
-  float angle = 0;
+  float affine_a = 1.0f;
+  float affine_b = 0.0f;
+  float affine_c = 0.0f;
+  float affine_d = 1.0f;
+
+  affine_matrix_t matrix = {
+    .a = affine_fixed(affine_a),
+    .b = affine_fixed(affine_b),
+    .c = affine_fixed(affine_c),
+    .d = affine_fixed(affine_d)
+  };
 
   bool update = true;
 
   while(1) {
     sleep_ms(10);
 
-    // Scale the image
     if(Gamepad.is_btn_pressed(BTN_S1_UP)) {
-      if(dst_height > 10) {
-        dst_height = (int)(dst_height * 0.90);
-        if(dst_height < 10) dst_height = 10;
-      }
+      affine_a += 0.01f;
       update = true;
     }
     if(Gamepad.is_btn_pressed(BTN_S1_DOWN)) {
-      if(dst_height < 500) {
-        dst_height = (int)(dst_height * 1.10);
-      }
+      affine_a -= 0.01f;
       update = true;
     }
     if(Gamepad.is_btn_pressed(BTN_S1_LEFT)) {
-      if(dst_width > 10) {
-        dst_width = (int)(dst_width * 0.90);
-        if(dst_width < 10) dst_width = 10;
-      }
+      affine_b -= 0.01f;
       update = true;
     }
     if(Gamepad.is_btn_pressed(BTN_S1_RIGHT)) {
-      if(dst_width < 500) {
-        dst_width = (int)(dst_width * 1.10);
-      }
+      affine_b += 0.01f;
       update = true;
     }
 
-    // Rotate the image
     if(Gamepad.is_btn_pressed(BTN_S2_LEFT)) {
-      angle -= 5;
+      affine_c -= 0.01f;
       update = true;
     }
     if(Gamepad.is_btn_pressed(BTN_S2_RIGHT)) {
-      angle += 5;
+      affine_c += 0.01f;
+      update = true;
+    }
+    if(Gamepad.is_btn_pressed(BTN_S2_UP)) {
+      affine_d += 0.01f;
+      update = true;
+    }
+    if(Gamepad.is_btn_pressed(BTN_S2_DOWN)) {
+      affine_d -= 0.01f;
       update = true;
     }
 
     if(update) {
-      interp_transform_test(qr_binary_125x125, dst_width, dst_height, canvas_x, canvas_y, canvas_width, canvas_height, angle);
+      matrix.a = affine_fixed(affine_a);
+      matrix.b = affine_fixed(affine_b);
+      matrix.c = affine_fixed(affine_c);
+      matrix.d = affine_fixed(affine_d);
+      interp_draw_affine(qr_binary_125x125, SRC_WIDTH, SRC_HEIGHT, canvas_x, canvas_y, canvas_width, canvas_height, matrix);
       update = false;
     }
 
