@@ -136,6 +136,19 @@ const uint8_t qr_binary_125x125[125*125*2] = {
   0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 
 };
 
+typedef struct {
+  int32_t a;
+  int32_t b;
+  int32_t c;
+  int32_t d;
+} affine_matrix_t;
+
+#define AFFINE_ONE 65536
+
+static inline int32_t affine_fixed(float value) {
+  return (int32_t)(value * AFFINE_ONE);
+}
+
 #define RENDER_BUFFER_WIDTH 480
 #define RENDER_BUFFER_LINES 16
 
@@ -143,8 +156,10 @@ static g_color_t render_buffer[
     RENDER_BUFFER_WIDTH * RENDER_BUFFER_LINES
 ];
 
-void interp_transform_test(const uint8_t *image, int dst_width, int dst_height, int canvas_x, int canvas_y, int canvas_width, int canvas_height, float angle) {
-  if (dst_width <= 0 || dst_height <= 0 || canvas_width <= 0 || canvas_height <= 0)
+void interp_draw_affine(const uint8_t *image, int src_width, int src_height, int canvas_x, int canvas_y, int canvas_width, int canvas_height, affine_matrix_t matrix) {
+  if (src_width <= 0 || src_height <= 0 ||
+      canvas_width <= 0 || canvas_height <= 0 ||
+      canvas_width > RENDER_BUFFER_WIDTH)
     return;
 
   // Setup INTERP
@@ -158,36 +173,23 @@ void interp_transform_test(const uint8_t *image, int dst_width, int dst_height, 
   interp_set_config(interp0, 0, &cfg);
   interp_set_config(interp0, 1, &cfg);
 
-  // Rotation and scaling parameters
-  float rad = angle * 3.14159265f / 180.0f;
+  // Affine matrix
+  int32_t a = matrix.a;
+  int32_t b = matrix.b;
+  int32_t c = matrix.c;
+  int32_t d = matrix.d;
 
-  float cos_a = cosf(rad);
-  float sin_a = sinf(rad);
-
-  float scale_x = (float)SRC_WIDTH  / dst_width;
-  float scale_y = (float)SRC_HEIGHT / dst_height;
-
-  // Affine transformation matrix (16.16)
-  int32_t a =  cos_a * scale_x * 65536.0f;
-  int32_t b =  sin_a * scale_x * 65536.0f;
-  int32_t c = -sin_a * scale_y * 65536.0f;
-  int32_t d =  cos_a * scale_y * 65536.0f;
-
-  // Source coordinate increment per pixel
   interp0->base[0] = a;
   interp0->base[1] = c;
   interp0->base[2] = 0;
 
   // Source image center
-  int32_t cx = SRC_WIDTH  * 32768;
-  int32_t cy = SRC_HEIGHT * 32768;
-
-  // Render
-  if (canvas_width > RENDER_BUFFER_WIDTH)
-    return;
+  int32_t cx = src_width  * 32768;
+  int32_t cy = src_height * 32768;
 
   int buffer_y = 0;
 
+  // Render
   for (int y = 0; y < canvas_height; y++) {
     int dx = -(canvas_width / 2);
     int dy = y - canvas_height / 2;
@@ -201,29 +203,56 @@ void interp_transform_test(const uint8_t *image, int dst_width, int dst_height, 
 
       (void)interp0->pop[2];
 
-      uint16_t color = GC_BLACK;
+      g_color_t color = GC_BLACK;
 
-      if (src_x >= 0 && src_x < SRC_WIDTH &&
-          src_y >= 0 && src_y < SRC_HEIGHT) {
+      if (src_x >= 0 && src_x < src_width &&
+          src_y >= 0 && src_y < src_height) {
 
-        const uint8_t *p = &image[(src_y * SRC_WIDTH + src_x) * 2];
+        const uint8_t *p = &image[(src_y * src_width + src_x) * 2];
 
         color = ((uint16_t)p[0] << 8) | p[1];
       }
 
-      // Draw to buffer
       render_buffer[buffer_y * canvas_width + x] = color;
     }
 
     buffer_y++;
 
-    // Flush buffer
-    if (buffer_y == RENDER_BUFFER_LINES || y == canvas_height - 1) {
-      Graphic.draw_picture(canvas_x, canvas_y + y - buffer_y + 1,  canvas_width, buffer_y, render_buffer);
+    // Flush
+    if (buffer_y == RENDER_BUFFER_LINES ||  y == canvas_height - 1) {
+      Graphic.draw_picture(canvas_x, canvas_y + y - buffer_y + 1, canvas_width, buffer_y, render_buffer);
 
       buffer_y = 0;
     }
   }
+}
+
+void interp_transform_test(const uint8_t *image, int dst_width, int dst_height, int canvas_x, int canvas_y, int canvas_width, int canvas_height, float angle) {
+  if (dst_width <= 0 || dst_height <= 0)
+    return;
+
+  float rad = angle * 3.14159265f / 180.0f;
+
+  float cos_a = cosf(rad);
+  float sin_a = sinf(rad);
+
+  float sx = (float)SRC_WIDTH  / dst_width;
+  float sy = (float)SRC_HEIGHT / dst_height;
+
+  affine_matrix_t matrix = {
+    .a = affine_fixed( cos_a * sx),
+    .b = affine_fixed( sin_a * sx),
+    .c = affine_fixed(-sin_a * sy),
+    .d = affine_fixed( cos_a * sy)
+  };
+
+  interp_draw_affine(
+    image,
+    SRC_WIDTH, SRC_HEIGHT,
+    canvas_x, canvas_y,
+    canvas_width, canvas_height,
+    matrix
+  );
 }
 
 void menu_graphic_test(void) {
