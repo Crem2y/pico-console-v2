@@ -136,7 +136,7 @@ const uint8_t qr_binary_125x125[125*125*2] = {
   0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 
 };
 
-void interp_transform_test(const uint8_t *image, int dst_width, int dst_height, int canvas_width, int canvas_height, float angle) {
+void interp_transform_test(const uint8_t *image, int dst_width, int dst_height, int canvas_x, int canvas_y, int canvas_width, int canvas_height, float angle) {
   if (dst_width <= 0 || dst_height <= 0 || canvas_width <= 0 || canvas_height <= 0)
     return;
 
@@ -202,116 +202,7 @@ void interp_transform_test(const uint8_t *image, int dst_width, int dst_height, 
         color = ((uint16_t)p[0] << 8) | p[1];
       }
 
-      Graphic.drawPixel(x, y, color);
-    }
-  }
-}
-
-void interp_rotate_test(const uint8_t *image, int dst_width, int dst_height, float angle) {
-  if (dst_width <= 0 || dst_height <= 0) return;
-
-  // INTERP setup
-  interp_config cfg = interp_default_config();
-
-  interp_config_set_shift(&cfg, 16);
-  interp_config_set_mask(&cfg, 0, 15);
-  interp_config_set_signed(&cfg, true);
-  interp_config_set_add_raw(&cfg, true);
-
-  interp_set_config(interp0, 0, &cfg);
-  interp_set_config(interp0, 1, &cfg);
-
-  // Rotation parameters
-  float rad = angle * 3.14159265f / 180.0f;
-
-  int32_t c = cosf(rad) * 65536.0f;
-  int32_t s = sinf(rad) * 65536.0f;
-
-  interp0->base[0] = c;
-  interp0->base[1] = -s;
-  interp0->base[2] = 0;
-
-  // Image center
-  int32_t cx = SRC_WIDTH * 32768;
-  int32_t cy = SRC_HEIGHT * 32768;
-
-  for (int y = 0; y < dst_height; y++) {
-    int dx = -(dst_width / 2);
-    int dy = y - dst_height / 2;
-
-    // Source coordinates at the start of each row
-    interp0->accum[0] = cx + dx * c + dy * s;
-    interp0->accum[1] = cy - dx * s + dy * c;
-
-    for (int x = 0; x < dst_width; x++) {
-
-      // Get source coordinates
-      int32_t src_x = (int32_t)interp_get_raw(interp0, 0);
-      int32_t src_y = (int32_t)interp_get_raw(interp0, 1);
-
-      // Advance both accumulators
-      (void)interp0->pop[2];
-
-      uint16_t color = GC_BLACK;
-
-      // Boundary check
-      if (src_x >= 0 && src_x < SRC_WIDTH &&
-        src_y >= 0 && src_y < SRC_HEIGHT) {
-
-        const uint8_t *p = &image[(src_y * SRC_WIDTH + src_x) * 2];
-
-        color = ((uint16_t)p[0] << 8) | p[1];
-      }
-
-      Graphic.drawPixel(x, y, color);
-    }
-  }
-}
-
-void interp_scale_xy_test(const uint8_t *image, int dst_width, int dst_height) {
-  // Setup interp0 to X-axis
-  interp_config cfg_x = interp_default_config();
-
-  interp_config_set_shift(&cfg_x, 15);
-  interp_config_set_mask(&cfg_x, 1, 7);
-  interp_config_set_add_raw(&cfg_x, true);
-
-  interp_set_config(interp0, 0, &cfg_x);
-  interp_set_config(interp0, 1, &cfg_x);
-
-  interp0->base[0] = (SRC_WIDTH << 16) / dst_width;
-  interp0->base[1] = 0;
-  interp0->accum[0] = 0;
-  interp0->accum[1] = 0;
-
-  // Setup interp1 to Y-axis
-  interp_config cfg_y = interp_default_config();
-
-  interp_config_set_shift(&cfg_y, 16);
-  interp_config_set_mask(&cfg_y, 0, 6);
-  interp_config_set_add_raw(&cfg_y, true);
-
-  interp_set_config(interp1, 0, &cfg_y);
-  interp_set_config(interp1, 1, &cfg_y);
-
-  interp1->base[0] = (SRC_HEIGHT << 16) / dst_height;
-  interp1->base[1] = 0;
-  interp1->base[2] = 0;
-  interp1->accum[0] = 0;
-  interp1->accum[1] = 0;
-
-  for (int y = 0; y < dst_height; y++) {
-    uint32_t src_y = interp1->pop[2];
-
-    interp0->accum[0] = 0;
-    interp0->base[2] = (uintptr_t)&image[src_y * SRC_WIDTH * 2];
-
-    for (int x = 0; x < dst_width; x++) {
-      const uint8_t *p = (const uint8_t *)interp0->pop[2];
-
-      uint16_t color = ((uint16_t)p[0] << 8) | p[1];
-
-      Graphic.drawPixel(x, y, color);
+      Graphic.drawPixel(canvas_x + x, canvas_y + y, color);
     }
   }
 }
@@ -324,47 +215,61 @@ void menu_graphic_test(void) {
   Graphic.setCursor(0,0);
   Graphic.print("Graphic test");
 
+  int canvas_x = 0;
+  int canvas_y = 16;
+  int canvas_width = 480;
+  int canvas_height = 320-16-8;
+
   uint16_t dst_width = 125;
   uint16_t dst_height = 125;
   float angle = 0;
 
+  bool update = true;
+
   while(1) {
     sleep_ms(10);
-    
-    if(Gamepad.is_btn_pressed(BTN_S1_UP) || Gamepad.is_btn_pressed(BTN_UP)) {
+
+    // Scale the image
+    if(Gamepad.is_btn_pressed(BTN_S1_UP)) {
       if(dst_height > 10) {
         dst_height = (int)(dst_height * 0.90);
         if(dst_height < 10) dst_height = 10;
       }
-      interp_transform_test(qr_binary_125x125, dst_width, dst_height, 250, 250, angle);
+      update = true;
     }
-    if(Gamepad.is_btn_pressed(BTN_S1_DOWN) || Gamepad.is_btn_pressed(BTN_DOWN)) {
+    if(Gamepad.is_btn_pressed(BTN_S1_DOWN)) {
       if(dst_height < 500) {
         dst_height = (int)(dst_height * 1.10);
       }
-      interp_transform_test(qr_binary_125x125, dst_width, dst_height, 250, 250, angle);
+      update = true;
     }
-
-    if(Gamepad.is_btn_pressed(BTN_S1_LEFT) || Gamepad.is_btn_pressed(BTN_LEFT)) {
+    if(Gamepad.is_btn_pressed(BTN_S1_LEFT)) {
       if(dst_width > 10) {
         dst_width = (int)(dst_width * 0.90);
         if(dst_width < 10) dst_width = 10;
       }
-      interp_transform_test(qr_binary_125x125, dst_width, dst_height, 250, 250, angle);
+      update = true;
     }
-    if(Gamepad.is_btn_pressed(BTN_S1_RIGHT) || Gamepad.is_btn_pressed(BTN_RIGHT)) {
+    if(Gamepad.is_btn_pressed(BTN_S1_RIGHT)) {
       if(dst_width < 500) {
         dst_width = (int)(dst_width * 1.10);
       }
-      interp_transform_test(qr_binary_125x125, dst_width, dst_height, 250, 250, angle);
+      update = true;
     }
+
+    // Rotate the image
     if(Gamepad.is_btn_pressed(BTN_S2_LEFT)) {
       angle -= 5;
-      interp_transform_test(qr_binary_125x125, dst_width, dst_height, 250, 250, angle);
+      update = true;
     }
     if(Gamepad.is_btn_pressed(BTN_S2_RIGHT)) {
       angle += 5;
-      interp_transform_test(qr_binary_125x125, dst_width, dst_height, 250, 250, angle);
+      update = true;
+    }
+
+    if(update) {
+      interp_transform_test(qr_binary_125x125, dst_width, dst_height, canvas_x, canvas_y, canvas_width, canvas_height, angle);
+      update = false;
     }
 
     if(Gamepad.is_btn_pressed(BTN_SELECT) && Gamepad.is_btn_pressed(BTN_START)) {
