@@ -14,6 +14,7 @@ enum cursor_audio {
   CURSOR_AUDIO_PIT_TICK,
   CURSOR_AUDIO_PIT_STEP,
   CURSOR_AUDIO_PIT_TARGET,
+  CURSOR_AUDIO_PIANO_OCTAVE,
   CURSOR_AUDIO_NUM
 };
 
@@ -79,10 +80,12 @@ void menu_audio_test(void) {
   Audio.set_vol_env(0, 25000, 1);
 
   touch_point_t point;
-  uint8_t note_octave = 4;
+  int8_t piano_octave = 4;
 
   bool enable_piano = true;
   bool enable_piano_prev = false;
+
+  uint8_t custom_wave[16] = {0,}; // 4-bit 32 samples
 
   uint8_t cursor = CURSOR_AUDIO_MASTER_VOL;
 
@@ -175,6 +178,15 @@ void menu_audio_test(void) {
     Graphic.printf("%d\n", pit_target);
     Graphic.setTextColor(GC_WHITE, GC_BLACK);
 
+    // piano octave config
+    Graphic.printf("piano_octave: ");
+    Graphic.setTextColor(
+      cursor == CURSOR_AUDIO_PIANO_OCTAVE ? GC_BLACK : GC_WHITE,
+      cursor == CURSOR_AUDIO_PIANO_OCTAVE ? GC_WHITE : GC_BLACK
+    );
+    Graphic.printf("%d\n", piano_octave);
+    Graphic.setTextColor(GC_WHITE, GC_BLACK);
+
     int8_t joy1_x = Gamepad.get_joystick_data(JOY1_X);
 
     if(Gamepad.is_btn_pressed(BTN_S1_UP) || Gamepad.is_btn_pressed(BTN_UP)) {
@@ -232,7 +244,7 @@ void menu_audio_test(void) {
           Audio.set_vol_env(test_ch, env_tick, env_step);
           break;
         case CURSOR_AUDIO_ENV_STEP:
-          if(env_step > 1) env_step--;
+          if(env_step > 0) env_step--;
           Audio.set_vol_env(test_ch, env_tick, env_step);
           break;
         case CURSOR_AUDIO_PIT_TICK:
@@ -240,12 +252,15 @@ void menu_audio_test(void) {
           Audio.set_pitch_env(test_ch, pit_tick, pit_target, pit_step);
           break;
         case CURSOR_AUDIO_PIT_STEP:
-          if(pit_step > 1) pit_step--;
+          if(pit_step > 0) pit_step--;
           Audio.set_pitch_env(test_ch, pit_tick, pit_target, pit_step);
           break;
         case CURSOR_AUDIO_PIT_TARGET:
           pit_target--;
           Audio.set_pitch_env(test_ch, pit_tick, pit_target, pit_step);
+          break;
+        case CURSOR_AUDIO_PIANO_OCTAVE:
+          if(piano_octave > -1) piano_octave--;
           break;
       }
       sleep_ms(100);
@@ -271,7 +286,7 @@ void menu_audio_test(void) {
           Audio.set_mix(test_ch, vol_mix_l, vol_mix_r);
           break;
         case CURSOR_AUDIO_WAVE:
-          if(wave_num < WAVE_SINE) wave_num++;
+          if(wave_num < WAVE_CUSTOM_0) wave_num++;
           Audio.set_wave(test_ch, (wave_t)wave_num);
           break;
         case CURSOR_AUDIO_WAVE_FREQ:
@@ -309,6 +324,9 @@ void menu_audio_test(void) {
           pit_target++;
           Audio.set_pitch_env(test_ch, pit_tick, pit_target, pit_step);
           break;
+        case CURSOR_AUDIO_PIANO_OCTAVE:
+          if(piano_octave < 8) piano_octave++;
+          break;
       }
       sleep_ms(100);
     }
@@ -330,11 +348,27 @@ void menu_audio_test(void) {
       enable_piano = !enable_piano;
       sleep_ms(100);
     }
+    if(Gamepad.is_btn_pressed(BTN_START)) {
+      Audio.set_wave_data_32s(WAVE_CUSTOM_0, custom_wave);
+      sleep_ms(100);
+    }
 
     if(enable_piano != enable_piano_prev) {
       if(!enable_piano) {
+        Graphic.setCursor(120, 16*10);
+        Graphic.printf("Custom wave editor");
         Graphic.fill_rect(0, 180, 480, 130, GC_BLACK);
+        Graphic.draw_rect(0, 180, 480, 130, GC_WHITE);
+        for(int i=0; i<32; i++) {
+          uint8_t packed = custom_wave[i / 2];
+          uint8_t sample = (i & 1) ? (packed & 0x0F) : (packed >> 4);
+          int x = (480/32)*i + 7;
+          int y = 180 + ((15 - sample) * 130 / 15);
+          Graphic.draw_line(x, y, x, 308, GC_WHITE);
+        }
       } else {
+        Graphic.setCursor(120, 16*10);
+        Graphic.printf("Piano keyboard    ");
         // draw piano keyboard
         for(int i=0; i<16; i++) {
           Graphic.fill_rect((480/16)*i, 180, (480/16), 130, GC_WHITE);
@@ -350,27 +384,44 @@ void menu_audio_test(void) {
     }
 
     // play piano keyboard
-    if(enable_piano && Touchscreen.is_touched()) {
+    if(Touchscreen.is_touched()) {
       point = Touchscreen.get_touch_point();
 
-      // black keys
-      if(point.y >= 180 && point.y < 260) {
-        int key = (point.x - (480/32));
-        key = key > 0 ? key / (480/16) : 0;
-        uint8_t note_offset = key / 7 * 12 + (key % 7 == 0 ? 1 : key % 7 == 1 ? 3 : key % 7 == 3 ? 6 : key % 7 == 4 ? 8 : key % 7 == 5 ? 10 : -1);
-        if(note_offset != -1) {
-          float freq = sound_freq_table[note_offset + (note_octave+1)*12];
-          Audio.play_wave(test_ch, freq, wave_vol);
+      if(enable_piano) {
+        // black keys
+        if(point.y >= 180 && point.y < 260) {
+          int key = (point.x - (480/32));
+          key = key > 0 ? key / (480/16) : 0;
+          uint8_t note_offset = key / 7 * 12 + (key % 7 == 0 ? 1 : key % 7 == 1 ? 3 : key % 7 == 3 ? 6 : key % 7 == 4 ? 8 : key % 7 == 5 ? 10 : -1);
+          if(note_offset != -1) {
+            float freq = sound_freq_table[note_offset + (piano_octave+1)*12];
+            Audio.play_wave(test_ch, freq, wave_vol);
+          }
         }
-      }
-      // white keys
-      if(point.y >= 260 && point.y < 320) {
-        int key = point.x / (480/16);
-        uint8_t note_offset = key / 7 * 12 + (key % 7 == 0 ? 0 : key % 7 == 1 ? 2 : key % 7 == 2 ? 4 : key % 7 == 3 ? 5 : key % 7 == 4 ? 7 : key % 7 == 5 ? 9 : 11);
-        if(note_offset != -1) {
-          float freq = sound_freq_table[note_offset + (note_octave+1)*12];
-          Audio.play_wave(test_ch, freq, wave_vol);
+        // white keys
+        if(point.y >= 260 && point.y < 320) {
+          int key = point.x / (480/16);
+          uint8_t note_offset = key / 7 * 12 + (key % 7 == 0 ? 0 : key % 7 == 1 ? 2 : key % 7 == 2 ? 4 : key % 7 == 3 ? 5 : key % 7 == 4 ? 7 : key % 7 == 5 ? 9 : 11);
+          if(note_offset != -1) {
+            float freq = sound_freq_table[note_offset + (piano_octave+1)*12];
+            Audio.play_wave(test_ch, freq, wave_vol);
+          }
         }
+      } else {
+        // custom wave editor
+        if(point.y >= 180 && point.y < 310) {
+          int index = (point.x / (480/32));
+          if(index >= 0 && index < 32) {
+            Graphic.draw_line((480/32)*index+7, 181, (480/32)*index+7, 308, GC_BLACK);
+            Graphic.draw_line((480/32)*index+7, point.y, (480/32)*index+7, 308, GC_WHITE);
+            uint8_t sample = 15 - ((point.y - 180) * 15 / 130);
+            uint8_t& packed = custom_wave[index / 2];
+            if ((index & 1) == 0)
+              packed = (packed & 0x0F) | (sample << 4);
+            else
+              packed = (packed & 0xF0) | sample;
+          }
+        } 
       }
     }
 
