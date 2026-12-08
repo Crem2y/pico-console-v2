@@ -1,10 +1,20 @@
-// headers
 #include "common.h"
 #include "hw_test.hpp"
-#include "hardware/interp.h" //temp
+#include "hardware/interp.h"
+#include <math.h>
 
-#define SRC_WIDTH 125
-#define SRC_HEIGHT 125 
+#define SRC_WIDTH  125
+#define SRC_HEIGHT 125
+
+#define RENDER_BUFFER_WIDTH 480
+#define RENDER_BUFFER_LINES 16
+
+#define AFFINE_ONE 65536
+#define DEG_TO_RAD 0.017453292519943295f
+
+static g_color_t render_buffer[
+  RENDER_BUFFER_WIDTH * RENDER_BUFFER_LINES
+];
 
 // QR code of pico console v2 repository
 // @preview {"type":"rgb565","width":125,"height":125,"layout":"horizontal"}
@@ -136,6 +146,21 @@ const uint8_t qr_binary_125x125[125*125*2] = {
   0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 
 };
 
+// ==================================================
+// Data structures
+// ==================================================
+
+typedef struct {
+  float x;
+  float y;
+} vec2_t;
+
+typedef struct {
+  float x;
+  float y;
+  float z;
+} vec3_t;
+
 typedef struct {
   int32_t a;
   int32_t b;
@@ -143,26 +168,98 @@ typedef struct {
   int32_t d;
 } affine_matrix_t;
 
-#define AFFINE_ONE 65536
+typedef struct {
+  uint8_t p0;
+  uint8_t p1;
+  uint8_t p2;
+  uint8_t p3;
+} cube_face_t;
+
+typedef struct {
+  vec2_t origin;
+  affine_matrix_t matrix;
+
+  int min_x;
+  int max_x;
+  int min_y;
+  int max_y;
+
+  float depth;
+  uint8_t brightness;
+} projected_face_t;
+
+// ==================================================
+// Cube model
+// ==================================================
+
+static const vec3_t cube_vertices[8] = {
+  {-1, -1, -1}, // 0
+  { 1, -1, -1}, // 1
+  { 1,  1, -1}, // 2
+  {-1,  1, -1}, // 3
+
+  {-1, -1,  1}, // 4
+  { 1, -1,  1}, // 5
+  { 1,  1,  1}, // 6
+  {-1,  1,  1}  // 7
+};
+
+static const cube_face_t cube_faces[6] = {
+  {7, 6, 4, 5}, // Front
+  {2, 3, 1, 0}, // Back
+  {3, 7, 0, 4}, // Left
+  {6, 2, 5, 1}, // Right
+  {3, 2, 7, 6}, // Top
+  {4, 5, 0, 1}  // Bottom
+};
+
+static const uint8_t face_brightness[6] = {
+  255,  // Front
+  200,  // Back
+  160,  // Left
+  160,  // Right
+  230,  // Top
+  120   // Bottom
+};
+
+// ==================================================
+// Utility functions
+// ==================================================
 
 static inline int32_t affine_fixed(float value) {
   return (int32_t)(value * AFFINE_ONE);
 }
 
-#define RENDER_BUFFER_WIDTH 480
-#define RENDER_BUFFER_LINES 16
+static inline int min_int(int a, int b) {
+  return a < b ? a : b;
+}
 
-static g_color_t render_buffer[
-    RENDER_BUFFER_WIDTH * RENDER_BUFFER_LINES
-];
+static inline int max_int(int a, int b) {
+  return a > b ? a : b;
+}
 
-void interp_draw_affine(const uint8_t *image, int src_width, int src_height, int canvas_x, int canvas_y, int canvas_width, int canvas_height, affine_matrix_t matrix) {
-  if (src_width <= 0 || src_height <= 0 ||
-      canvas_width <= 0 || canvas_height <= 0 ||
-      canvas_width > RENDER_BUFFER_WIDTH)
-    return;
+static inline uint16_t shade_rgb565(
+    uint16_t color,
+    uint8_t brightness) {
 
-  // Setup INTERP
+  uint32_t r = (color >> 11) & 0x1F;
+  uint32_t g = (color >> 5)  & 0x3F;
+  uint32_t b =  color        & 0x1F;
+
+  uint32_t factor = (uint32_t)brightness + 1;
+
+  r = (r * factor) >> 8;
+  g = (g * factor) >> 8;
+  b = (b * factor) >> 8;
+
+  return (r << 11) | (g << 5) | b;
+}
+
+// ==================================================
+// INTERP configuration
+// ==================================================
+
+static void setup_interp(void) {
   interp_config cfg = interp_default_config();
 
   interp_config_set_shift(&cfg, 16);
@@ -173,162 +270,515 @@ void interp_draw_affine(const uint8_t *image, int src_width, int src_height, int
   interp_set_config(interp0, 0, &cfg);
   interp_set_config(interp0, 1, &cfg);
 
-  // Affine matrix
-  int32_t a = matrix.a;
-  int32_t b = matrix.b;
-  int32_t c = matrix.c;
-  int32_t d = matrix.d;
+  interp0->base[2] = 0;
+}
 
+// ==================================================
+// 3D rotation
+// ==================================================
+
+static vec3_t rotate_vertex(
+    vec3_t p,
+    float cx, float sx,
+    float cy, float sy,
+    float cz, float sz) {
+
+  // X-axis rotation
+  vec3_t a = {
+    p.x,
+    p.y * cx - p.z * sx,
+    p.y * sx + p.z * cx
+  };
+
+  // Y-axis rotation
+  vec3_t b = {
+     a.x * cy + a.z * sy,
+     a.y,
+    -a.x * sy + a.z * cy
+  };
+
+  // Z-axis rotation
+  vec3_t c = {
+    b.x * cz - b.y * sz,
+    b.x * sz + b.y * cz,
+    b.z
+  };
+
+  return c;
+}
+
+// ==================================================
+// Orthographic projection
+// ==================================================
+
+static vec2_t project_ortho(
+    vec3_t p,
+    float scale,
+    float center_x,
+    float center_y) {
+
+  return {
+    center_x + p.x * scale,
+    center_y - p.y * scale
+  };
+}
+
+// ==================================================
+// Prepare affine texture mapping
+// ==================================================
+
+static bool prepare_face(
+    projected_face_t *face,
+    vec2_t p0,
+    vec2_t p1,
+    vec2_t p2,
+    vec2_t p3,
+    float depth,
+    uint8_t brightness,
+    int src_width,
+    int src_height) {
+
+  float ux = p1.x - p0.x;
+  float uy = p1.y - p0.y;
+
+  float vx = p2.x - p0.x;
+  float vy = p2.y - p0.y;
+
+  float det = ux * vy - uy * vx;
+
+  // Back-face culling and near-edge rejection
+  float edge_size =
+      ux * ux + uy * uy +
+      vx * vx + vy * vy;
+
+  if (det <= edge_size * 0.002f)
+    return false;
+
+  // Inverse affine matrix
+  float a =  src_width  * vy / det;
+  float b = -src_width  * vx / det;
+  float c = -src_height * uy / det;
+  float d =  src_height * ux / det;
+
+  // Avoid excessive fixed-point coefficients
+  if (fabsf(a) > 1024.0f ||
+      fabsf(b) > 1024.0f ||
+      fabsf(c) > 1024.0f ||
+      fabsf(d) > 1024.0f)
+    return false;
+
+  face->matrix.a = affine_fixed(a);
+  face->matrix.b = affine_fixed(b);
+  face->matrix.c = affine_fixed(c);
+  face->matrix.d = affine_fixed(d);
+
+  face->origin = p0;
+  face->depth = depth;
+  face->brightness = brightness;
+
+  // Face bounding box
+  face->min_x = (int)floorf(
+      fminf(fminf(p0.x, p1.x),
+            fminf(p2.x, p3.x)));
+
+  face->max_x = (int)ceilf(
+      fmaxf(fmaxf(p0.x, p1.x),
+            fmaxf(p2.x, p3.x)));
+
+  face->min_y = (int)floorf(
+      fminf(fminf(p0.y, p1.y),
+            fminf(p2.y, p3.y)));
+
+  face->max_y = (int)ceilf(
+      fmaxf(fmaxf(p0.y, p1.y),
+            fmaxf(p2.y, p3.y)));
+
+  return true;
+}
+
+// ==================================================
+// Rasterize a face into the render buffer
+// ==================================================
+
+static void raster_face_block(
+    const uint8_t *image,
+    int src_width,
+    int src_height,
+    const projected_face_t *face,
+    int block_y,
+    int lines,
+    int canvas_width,
+    g_color_t *buffer) {
+
+  // Clip bounding box to current render block
+  int x0 = max_int(face->min_x, 0);
+  int x1 = min_int(face->max_x, canvas_width);
+
+  int y0 = max_int(face->min_y, block_y);
+  int y1 = min_int(face->max_y, block_y + lines);
+
+  if (x0 >= x1 || y0 >= y1)
+    return;
+
+  int32_t a = face->matrix.a;
+  int32_t b = face->matrix.b;
+  int32_t c = face->matrix.c;
+  int32_t d = face->matrix.d;
+
+  // Coordinate increment per pixel
   interp0->base[0] = a;
   interp0->base[1] = c;
-  interp0->base[2] = 0;
 
-  // Source image center
-  int32_t cx = src_width  * 32768;
-  int32_t cy = src_height * 32768;
+  // Calculate first pixel coordinate
+  float dx = x0 + 0.5f - face->origin.x;
+  float dy = y0 + 0.5f - face->origin.y;
 
-  int buffer_y = 0;
+  // Use wide integers to avoid signed overflow
+  int64_t row_u = (int64_t)(
+      dx * (float)a + dy * (float)b);
 
-  // Render
-  for (int y = 0; y < canvas_height; y++) {
-    int dx = -(canvas_width / 2);
-    int dy = y - canvas_height / 2;
+  int64_t row_v = (int64_t)(
+      dx * (float)c + dy * (float)d);
 
-    interp0->accum[0] = cx + dx * a + dy * b;
-    interp0->accum[1] = cy + dx * c + dy * d;
+  for (int y = y0; y < y1; y++) {
 
-    for (int x = 0; x < canvas_width; x++) {
-      int32_t src_x = (int32_t)interp_get_raw(interp0, 0);
-      int32_t src_y = (int32_t)interp_get_raw(interp0, 1);
+    // Reject rows whose coordinates exceed 16.16 range
+    int64_t end_u = row_u + (int64_t)(x1 - x0 - 1) * a;
+    int64_t end_v = row_v + (int64_t)(x1 - x0 - 1) * c;
 
-      (void)interp0->pop[2];
-
-      g_color_t color = GC_BLACK;
-
-      if (src_x >= 0 && src_x < src_width &&
-          src_y >= 0 && src_y < src_height) {
-
-        const uint8_t *p = &image[(src_y * src_width + src_x) * 2];
-
-        color = ((uint16_t)p[0] << 8) | p[1];
-      }
-
-      render_buffer[buffer_y * canvas_width + x] = color;
+    if (row_u < INT32_MIN || row_u > INT32_MAX ||
+        row_v < INT32_MIN || row_v > INT32_MAX ||
+        end_u < INT32_MIN || end_u > INT32_MAX ||
+        end_v < INT32_MIN || end_v > INT32_MAX) {
+      row_u += b;
+      row_v += d;
+      continue;
     }
 
-    buffer_y++;
+    interp0->accum[0] = (uint32_t)row_u;
+    interp0->accum[1] = (uint32_t)row_v;
 
-    // Flush
-    if (buffer_y == RENDER_BUFFER_LINES ||  y == canvas_height - 1) {
-      Graphic.draw_picture(canvas_x, canvas_y + y - buffer_y + 1, canvas_width, buffer_y, render_buffer);
+    g_color_t *dst =
+        &buffer[(y - block_y) * canvas_width + x0];
 
-      buffer_y = 0;
+    for (int x = x0; x < x1; x++) {
+
+      int32_t src_x =
+          (int32_t)interp_get_raw(interp0, 0);
+
+      int32_t src_y =
+          (int32_t)interp_get_raw(interp0, 1);
+
+      // Advance both coordinates
+      (void)interp0->pop[2];
+
+      // Draw only valid texture pixels
+      if ((uint32_t)src_x < (uint32_t)src_width &&
+          (uint32_t)src_y < (uint32_t)src_height) {
+
+        const uint8_t *p = &image[
+          (src_y * src_width + src_x) * 2
+        ];
+
+        uint16_t color =
+            ((uint16_t)p[0] << 8) | p[1];
+
+        *dst = shade_rgb565(
+            color, face->brightness);
+      }
+
+      dst++;
+    }
+
+    // Coordinate increment per scanline
+    row_u += b;
+    row_v += d;
+  }
+}
+
+// ==================================================
+// Sort faces from far to near
+// ==================================================
+
+static void sort_faces(
+    projected_face_t *faces,
+    int count) {
+
+  for (int i = 0; i < count - 1; i++) {
+    for (int j = 0; j < count - i - 1; j++) {
+
+      if (faces[j].depth > faces[j + 1].depth) {
+        projected_face_t temp = faces[j];
+
+        faces[j] = faces[j + 1];
+        faces[j + 1] = temp;
+      }
     }
   }
 }
 
-void interp_transform_test(const uint8_t *image, int dst_width, int dst_height, int canvas_x, int canvas_y, int canvas_width, int canvas_height, float angle) {
-  if (dst_width <= 0 || dst_height <= 0)
+// ==================================================
+// Cube renderer
+// ==================================================
+
+void draw_cube_affine(
+    const uint8_t *image,
+    int src_width,
+    int src_height,
+    int canvas_x,
+    int canvas_y,
+    int canvas_width,
+    int canvas_height,
+    float cube_scale,
+    float angle_x,
+    float angle_y,
+    float angle_z) {
+
+  if (!image ||
+      src_width <= 0 ||
+      src_height <= 0 ||
+      canvas_width <= 0 ||
+      canvas_height <= 0 ||
+      canvas_width > RENDER_BUFFER_WIDTH ||
+      cube_scale <= 0)
     return;
 
-  float rad = angle * 3.14159265f / 180.0f;
+  // Calculate rotation parameters
+  float rx = angle_x * DEG_TO_RAD;
+  float ry = angle_y * DEG_TO_RAD;
+  float rz = angle_z * DEG_TO_RAD;
 
-  float cos_a = cosf(rad);
-  float sin_a = sinf(rad);
+  float cx = cosf(rx);
+  float sx = sinf(rx);
 
-  float sx = (float)SRC_WIDTH  / dst_width;
-  float sy = (float)SRC_HEIGHT / dst_height;
+  float cy = cosf(ry);
+  float sy = sinf(ry);
 
-  affine_matrix_t matrix = {
-    .a = affine_fixed( cos_a * sx),
-    .b = affine_fixed( sin_a * sx),
-    .c = affine_fixed(-sin_a * sy),
-    .d = affine_fixed( cos_a * sy)
-  };
+  float cz = cosf(rz);
+  float sz = sinf(rz);
 
-  interp_draw_affine(
-    image,
-    SRC_WIDTH, SRC_HEIGHT,
-    canvas_x, canvas_y,
-    canvas_width, canvas_height,
-    matrix
-  );
+  vec3_t rotated[8];
+  vec2_t projected[8];
+
+  float center_x = canvas_width  * 0.5f;
+  float center_y = canvas_height * 0.5f;
+
+  // Rotate and project all vertices
+  for (int i = 0; i < 8; i++) {
+
+    rotated[i] = rotate_vertex(
+        cube_vertices[i],
+        cx, sx,
+        cy, sy,
+        cz, sz);
+
+    projected[i] = project_ortho(
+        rotated[i],
+        cube_scale,
+        center_x,
+        center_y);
+  }
+
+  // Prepare visible faces
+  projected_face_t faces[6];
+
+  int visible_count = 0;
+
+  for (int i = 0; i < 6; i++) {
+    cube_face_t f = cube_faces[i];
+
+    float depth = (
+        rotated[f.p0].z +
+        rotated[f.p1].z +
+        rotated[f.p2].z +
+        rotated[f.p3].z
+    ) * 0.25f;
+
+    projected_face_t face;
+
+    if (prepare_face(
+        &face,
+        projected[f.p0],
+        projected[f.p1],
+        projected[f.p2],
+        projected[f.p3],
+        depth,
+        face_brightness[i],
+        src_width,
+        src_height)) {
+
+      faces[visible_count++] = face;
+    }
+  }
+
+  sort_faces(faces, visible_count);
+
+  // Configure INTERP once per frame
+  setup_interp();
+
+  // Render by blocks
+  for (int block_y = 0;
+       block_y < canvas_height;
+       block_y += RENDER_BUFFER_LINES) {
+
+    int lines = min_int(
+        RENDER_BUFFER_LINES,
+        canvas_height - block_y);
+
+    int pixel_count = canvas_width * lines;
+
+    // Clear background
+    for (int i = 0; i < pixel_count; i++) {
+      render_buffer[i] = GC_BLACK;
+    }
+
+    // Composite visible faces
+    for (int i = 0; i < visible_count; i++) {
+
+      raster_face_block(
+          image,
+          src_width,
+          src_height,
+          &faces[i],
+          block_y,
+          lines,
+          canvas_width,
+          render_buffer);
+    }
+
+    // Flush render buffer
+    Graphic.draw_picture(
+        canvas_x,
+        canvas_y + block_y,
+        canvas_width,
+        lines,
+        render_buffer);
+  }
 }
 
+// ==================================================
+// Hardware test menu
+// ==================================================
+
 void menu_graphic_test(void) {
-  Graphic.setTextSize(1);
-  Graphic.setCursor(0,320-8);
-  Graphic.print("press SELECT & START to exit menu");
+
+  Graphic.fillScreen(GC_BLACK);
+
   Graphic.setTextSize(2);
-  Graphic.setCursor(0,0);
-  Graphic.print("Graphic test");
+  Graphic.setTextColor(GC_WHITE, GC_BLACK);
+  Graphic.setCursor(0, 0);
+  Graphic.print("3D Graphic test");
 
-  int canvas_x = 0;
-  int canvas_y = 16;
-  int canvas_width = 480;
-  int canvas_height = 320-16-8;
+  Graphic.setTextSize(1);
+  Graphic.setCursor(0, 320 - 8);
+  Graphic.print("SELECT + START: Exit");
 
-  float affine_a = 1.0f;
-  float affine_b = 0.0f;
-  float affine_c = 0.0f;
-  float affine_d = 1.0f;
+  const int canvas_x = 0;
+  const int canvas_y = 16;
+  const int canvas_width = 480;
+  const int canvas_height = 320 - 16 - 8;
 
-  affine_matrix_t matrix = {
-    .a = affine_fixed(affine_a),
-    .b = affine_fixed(affine_b),
-    .c = affine_fixed(affine_c),
-    .d = affine_fixed(affine_d)
-  };
+  float angle_x = 20.0f;
+  float angle_y = 30.0f;
+  float angle_z = 0.0f;
+
+  float cube_scale = 70.0f;
 
   bool update = true;
 
-  while(1) {
+  while (1) {
     sleep_ms(10);
 
-    if(Gamepad.is_btn_pressed(BTN_S1_UP)) {
-      affine_a += 0.01f;
-      update = true;
-    }
-    if(Gamepad.is_btn_pressed(BTN_S1_DOWN)) {
-      affine_a -= 0.01f;
-      update = true;
-    }
-    if(Gamepad.is_btn_pressed(BTN_S1_LEFT)) {
-      affine_b -= 0.01f;
-      update = true;
-    }
-    if(Gamepad.is_btn_pressed(BTN_S1_RIGHT)) {
-      affine_b += 0.01f;
+    // X/Y rotation
+    if (Gamepad.is_btn_pressed(BTN_S1_UP)) {
+      angle_x -= 5.0f;
       update = true;
     }
 
-    if(Gamepad.is_btn_pressed(BTN_S2_LEFT)) {
-      affine_c -= 0.01f;
-      update = true;
-    }
-    if(Gamepad.is_btn_pressed(BTN_S2_RIGHT)) {
-      affine_c += 0.01f;
-      update = true;
-    }
-    if(Gamepad.is_btn_pressed(BTN_S2_UP)) {
-      affine_d += 0.01f;
-      update = true;
-    }
-    if(Gamepad.is_btn_pressed(BTN_S2_DOWN)) {
-      affine_d -= 0.01f;
+    if (Gamepad.is_btn_pressed(BTN_S1_DOWN)) {
+      angle_x += 5.0f;
       update = true;
     }
 
-    if(update) {
-      matrix.a = affine_fixed(affine_a);
-      matrix.b = affine_fixed(affine_b);
-      matrix.c = affine_fixed(affine_c);
-      matrix.d = affine_fixed(affine_d);
-      interp_draw_affine(qr_binary_125x125, SRC_WIDTH, SRC_HEIGHT, canvas_x, canvas_y, canvas_width, canvas_height, matrix);
+    if (Gamepad.is_btn_pressed(BTN_S1_LEFT)) {
+      angle_y -= 5.0f;
+      update = true;
+    }
+
+    if (Gamepad.is_btn_pressed(BTN_S1_RIGHT)) {
+      angle_y += 5.0f;
+      update = true;
+    }
+
+    // Z rotation
+    if (Gamepad.is_btn_pressed(BTN_S2_LEFT)) {
+      angle_z -= 5.0f;
+      update = true;
+    }
+
+    if (Gamepad.is_btn_pressed(BTN_S2_RIGHT)) {
+      angle_z += 5.0f;
+      update = true;
+    }
+
+    // Scale
+    if (Gamepad.is_btn_pressed(BTN_S2_UP)) {
+      if (cube_scale < 200.0f)
+        cube_scale += 5.0f;
+
+      update = true;
+    }
+
+    if (Gamepad.is_btn_pressed(BTN_S2_DOWN)) {
+      if (cube_scale > 10.0f)
+        cube_scale -= 5.0f;
+
+      update = true;
+    }
+
+    // Reset
+    if (Gamepad.is_btn_pressed(BTN_X)) {
+      angle_x = 20.0f;
+      angle_y = 30.0f;
+      angle_z = 0.0f;
+
+      cube_scale = 70.0f;
+
+      update = true;
+    }
+
+    // Keep angles bounded
+    if (angle_x >= 360) angle_x -= 360;
+    if (angle_x < 0)    angle_x += 360;
+
+    if (angle_y >= 360) angle_y -= 360;
+    if (angle_y < 0)    angle_y += 360;
+
+    if (angle_z >= 360) angle_z -= 360;
+    if (angle_z < 0)    angle_z += 360;
+
+    // Render
+    if (update) {
+
+      draw_cube_affine(
+          qr_binary_125x125,
+          SRC_WIDTH,
+          SRC_HEIGHT,
+          canvas_x,
+          canvas_y,
+          canvas_width,
+          canvas_height,
+          cube_scale,
+          angle_x,
+          angle_y,
+          angle_z);
+
       update = false;
     }
 
-    if(Gamepad.is_btn_pressed(BTN_SELECT) && Gamepad.is_btn_pressed(BTN_START)) {
+    // Exit
+    if (Gamepad.is_btn_pressed(BTN_SELECT) &&
+        Gamepad.is_btn_pressed(BTN_START)) {
       return;
     }
   }
