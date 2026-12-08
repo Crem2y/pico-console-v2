@@ -1,7 +1,7 @@
 // headers
 #include "common.h"
 #include "hw_test.hpp"
-#include "hardware/interp.h"
+#include "hardware/interp.h" //temp
 
 #define SRC_WIDTH 125
 #define SRC_HEIGHT 125 
@@ -140,22 +140,42 @@ uint16_t dst_width = 125;
 uint16_t dst_height = 125;
 
 void graphic_update(void) {
-  interp_config cfg = interp_default_config();
+  // Setup interp0 to X-axis
+  interp_config cfg_x = interp_default_config();
 
-  interp_config_set_shift(&cfg, 15);
-  interp_config_set_mask(&cfg, 1, 7);
-  interp_config_set_add_raw(&cfg, true);
+  interp_config_set_shift(&cfg_x, 15);
+  interp_config_set_mask(&cfg_x, 1, 7);
+  interp_config_set_add_raw(&cfg_x, true);
 
-  interp_set_config(interp0, 0, &cfg);
-  interp_set_config(interp0, 1, &cfg);
+  interp_set_config(interp0, 0, &cfg_x);
+  interp_set_config(interp0, 1, &cfg_x);
 
   interp0->base[0] = (SRC_WIDTH << 16) / dst_width;
   interp0->base[1] = 0;
+  interp0->accum[0] = 0;
   interp0->accum[1] = 0;
 
+  // Setup interp1 to Y-axis
+  interp_config cfg_y = interp_default_config();
+
+  interp_config_set_shift(&cfg_y, 16);
+  interp_config_set_mask(&cfg_y, 0, 6);
+  interp_config_set_add_raw(&cfg_y, true);
+
+  interp_set_config(interp1, 0, &cfg_y);
+  interp_set_config(interp1, 1, &cfg_y);
+
+  interp1->base[0] = (SRC_HEIGHT << 16) / dst_height;
+  interp1->base[1] = 0;
+  interp1->base[2] = 0;
+  interp1->accum[0] = 0;
+  interp1->accum[1] = 0;
+
   for (int y = 0; y < dst_height; y++) {
+    uint32_t src_y = interp1->pop[2];
+
     interp0->accum[0] = 0;
-    interp0->base[2] = (uintptr_t)&qr_binary_125x125[y * 125 * 2];
+    interp0->base[2] = (uintptr_t)&qr_binary_125x125[src_y * SRC_WIDTH * 2];
 
     for (int x = 0; x < dst_width; x++) {
       const uint8_t *p = (const uint8_t *)interp0->pop[2];
@@ -181,27 +201,29 @@ void menu_graphic_test(void) {
     sleep_ms(10);
     
     if(Gamepad.is_btn_pressed(BTN_S1_UP) || Gamepad.is_btn_pressed(BTN_UP)) {
-      if(dst_height > 1) {
-        dst_height--;
+      if(dst_height > 10) {
+        dst_height = (int)(dst_height * 0.90);
+        if(dst_height < 10) dst_height = 10;
       }
       graphic_update();
     }
     if(Gamepad.is_btn_pressed(BTN_S1_DOWN) || Gamepad.is_btn_pressed(BTN_DOWN)) {
       if(dst_height < 500) {
-        dst_height++;
+        dst_height = (int)(dst_height * 1.10);
       }
       graphic_update();
     }
 
     if(Gamepad.is_btn_pressed(BTN_S1_LEFT) || Gamepad.is_btn_pressed(BTN_LEFT)) {
-      if(dst_width > 1) {
-        dst_width--;
+      if(dst_width > 10) {
+        dst_width = (int)(dst_width * 0.90);
+        if(dst_width < 10) dst_width = 10;
       }
       graphic_update();
     }
     if(Gamepad.is_btn_pressed(BTN_S1_RIGHT) || Gamepad.is_btn_pressed(BTN_RIGHT)) {
       if(dst_width < 500) {
-        dst_width++;
+        dst_width = (int)(dst_width * 1.10);
       }
       graphic_update();
     }
