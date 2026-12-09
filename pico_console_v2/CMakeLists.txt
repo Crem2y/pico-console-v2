@@ -77,7 +77,6 @@ target_link_libraries(${PROJECT_NAME}
   pico_stdlib
   pico_multicore
   pico_bootsel_via_double_reset # Double tap reset into bootrom
-  hardware_interp
   common
   lib
   driver
