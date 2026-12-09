@@ -12,6 +12,7 @@ add_subdirectory(audio_system)
 add_subdirectory(temperature)
 add_subdirectory(touchscreen)
 add_subdirectory(graphic_system)
+add_subdirectory(graphic_renderer)
 add_subdirectory(vibration)
 
 
@@ -31,6 +32,7 @@ target_link_libraries(middleware INTERFACE
   temperature
   touchscreen
   graphic_system
+  graphic_renderer
   vibration
 )
 
