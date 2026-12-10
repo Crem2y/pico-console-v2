@@ -1,9 +1,7 @@
 // headers
 #include "common.h"
 #include "hw_test.hpp"
-
-#define SRC_WIDTH  125
-#define SRC_HEIGHT 125
+#include <math.h>
 
 #define RENDER_BUFFER_WIDTH 480
 #define RENDER_BUFFER_LINES 16
@@ -12,6 +10,9 @@
 static g_color_t render_buffer[RENDER_BUFFER_WIDTH * RENDER_BUFFER_LINES];
 
 #define AFFINE_ONE 65536
+
+#define SRC_WIDTH  125
+#define SRC_HEIGHT 125
 
 // QR code of pico console v2 repository
 // @preview {"type":"rgb565","width":125,"height":125,"layout":"horizontal"}
@@ -191,6 +192,133 @@ void render_affine(
   }
 }
 
+void render_transform(
+  const uint8_t *image,
+  int src_width, int src_height,
+  int canvas_x, int canvas_y,
+  int canvas_width, int canvas_height,
+  int center_x, int center_y,
+  int dst_width, int dst_height,
+  float angle) {
+
+  if (dst_width <= 0 || dst_height <= 0)
+    return;
+
+  float rad = angle * 3.14159265f / 180.0f;
+
+  float cos_a = cosf(rad);
+  float sin_a = sinf(rad);
+
+  float sx = (float)src_width / dst_width;
+  float sy = (float)src_height / dst_height;
+
+  affine_matrix_t matrix = {
+    .a = affine_fixed( cos_a * sx),
+    .b = affine_fixed( sin_a * sx),
+    .c = affine_fixed(-sin_a * sy),
+    .d = affine_fixed( cos_a * sy),
+    .tx = 0,
+    .ty = 0
+  };
+
+  render_affine(
+    image, src_width, src_height,
+    canvas_x, canvas_y,
+    canvas_width, canvas_height,
+    center_x, center_y,
+    matrix
+  );
+}
+
+enum test_graphic {
+  GRAPHIC_TEST_TRANSFORM = 0,
+  GRAPHIC_TEST_AFFINE,
+  GRAPHIC_TEST_NUM
+};
+
+typedef struct {
+  int width;
+  int height;
+  float angle;
+} transform_state_t;
+
+bool input_transform(transform_state_t* s) {
+  bool update = false;
+
+  if (Gamepad.is_btn_pressed(BTN_S1_UP)) {
+    if (s->height > 10) s->height -= 5;
+    update = true;
+  }
+  if (Gamepad.is_btn_pressed(BTN_S1_DOWN)) {
+    if (s->height < 500) s->height += 5;
+    update = true;
+  }
+  if (Gamepad.is_btn_pressed(BTN_S1_LEFT)) {
+    if (s->width > 10) s->width -= 5;
+    update = true;
+  }
+  if (Gamepad.is_btn_pressed(BTN_S1_RIGHT)) {
+    if (s->width < 500) s->width += 5;
+    update = true;
+  }
+
+  if (Gamepad.is_btn_pressed(BTN_S2_LEFT)) {
+    s->angle -= 5.0f;
+    update = true;
+  }
+  if (Gamepad.is_btn_pressed(BTN_S2_RIGHT)) {
+    s->angle += 5.0f;
+    update = true;
+  }
+  return update;
+}
+
+typedef struct {
+  float a;
+  float b;
+  float c;
+  float d;
+} affine_state_t;
+
+bool input_affine(affine_state_t* s) {
+  bool update = false;
+
+  if(Gamepad.is_btn_pressed(BTN_S1_UP)) {
+    s->a += 0.01f;
+    update = true;
+  }
+  if(Gamepad.is_btn_pressed(BTN_S1_DOWN)) {
+    s->a -= 0.01f;
+    update = true;
+  }
+  if(Gamepad.is_btn_pressed(BTN_S1_LEFT)) {
+    s->b -= 0.01f;
+    update = true;
+  }
+  if(Gamepad.is_btn_pressed(BTN_S1_RIGHT)) {
+    s->b += 0.01f;
+    update = true;
+  }
+
+  if(Gamepad.is_btn_pressed(BTN_S2_LEFT)) {
+    s->c -= 0.01f;
+    update = true;
+  }
+  if(Gamepad.is_btn_pressed(BTN_S2_RIGHT)) {
+    s->c += 0.01f;
+    update = true;
+  }
+  if(Gamepad.is_btn_pressed(BTN_S2_UP)) {
+    s->d += 0.01f;
+    update = true;
+  }
+  if(Gamepad.is_btn_pressed(BTN_S2_DOWN)) {
+    s->d -= 0.01f;
+    update = true;
+  }
+  return update;
+}
+
 void menu_graphic_test(void) {
   Graphic.setTextSize(1);
   Graphic.setCursor(0,320-8);
@@ -199,24 +327,24 @@ void menu_graphic_test(void) {
   Graphic.setCursor(0,0);
   Graphic.print("Graphic test");
 
+  uint8_t graphic_test_mode = GRAPHIC_TEST_TRANSFORM;
+
+  transform_state_t transform = {SRC_WIDTH, SRC_HEIGHT, 0};
+  affine_state_t affine = {1, 0, 0, 1};
+
   int canvas_x = 0;
   int canvas_y = 16;
   int canvas_width = 480;
   int canvas_height = 320-16-8;
 
   int center_x = 240;
-  int center_y = 160;
-
-  float affine_a = 1.0f;
-  float affine_b = 0.0f;
-  float affine_c = 0.0f;
-  float affine_d = 1.0f;
+  int center_y = 148;
 
   affine_matrix_t matrix = {
-    .a = affine_fixed(affine_a),
-    .b = affine_fixed(affine_b),
-    .c = affine_fixed(affine_c),
-    .d = affine_fixed(affine_d),
+    .a = affine_fixed(affine.a),
+    .b = affine_fixed(affine.b),
+    .c = affine_fixed(affine.c),
+    .d = affine_fixed(affine.d),
 
     .tx = 0,
     .ty = 0
@@ -226,40 +354,6 @@ void menu_graphic_test(void) {
 
   while(1) {
     sleep_ms(10);
-
-    if(Gamepad.is_btn_pressed(BTN_S1_UP)) {
-      affine_a += 0.01f;
-      update = true;
-    }
-    if(Gamepad.is_btn_pressed(BTN_S1_DOWN)) {
-      affine_a -= 0.01f;
-      update = true;
-    }
-    if(Gamepad.is_btn_pressed(BTN_S1_LEFT)) {
-      affine_b -= 0.01f;
-      update = true;
-    }
-    if(Gamepad.is_btn_pressed(BTN_S1_RIGHT)) {
-      affine_b += 0.01f;
-      update = true;
-    }
-
-    if(Gamepad.is_btn_pressed(BTN_S2_LEFT)) {
-      affine_c -= 0.01f;
-      update = true;
-    }
-    if(Gamepad.is_btn_pressed(BTN_S2_RIGHT)) {
-      affine_c += 0.01f;
-      update = true;
-    }
-    if(Gamepad.is_btn_pressed(BTN_S2_UP)) {
-      affine_d += 0.01f;
-      update = true;
-    }
-    if(Gamepad.is_btn_pressed(BTN_S2_DOWN)) {
-      affine_d -= 0.01f;
-      update = true;
-    }
 
     if(Gamepad.is_btn_pressed(BTN_UP)) {
       center_y -= 10;
@@ -278,20 +372,48 @@ void menu_graphic_test(void) {
       update = true;
     }
 
-    if(update) {
-      matrix.a = affine_fixed(affine_a);
-      matrix.b = affine_fixed(affine_b);
-      matrix.c = affine_fixed(affine_c);
-      matrix.d = affine_fixed(affine_d);
+    if(Gamepad.is_btn_pressed(BTN_START)) {
+      graphic_test_mode++;
+      if(graphic_test_mode >= GRAPHIC_TEST_NUM) graphic_test_mode = GRAPHIC_TEST_TRANSFORM;
+      update = true;
+      sleep_ms(500);
+    }
 
-      render_affine(
-        qr_binary_125x125,
-        SRC_WIDTH, SRC_HEIGHT,
-        0, 16,
-        480, 296,
-        center_x, center_y,
-        matrix
-      );
+    switch(graphic_test_mode) {
+      case GRAPHIC_TEST_TRANSFORM:
+        update |= input_transform(&transform);
+        break;
+      case GRAPHIC_TEST_AFFINE:
+        update |= input_affine(&affine);
+        break;
+    }
+
+    if(update) {
+      switch(graphic_test_mode) {
+      case GRAPHIC_TEST_TRANSFORM:
+        render_transform(
+          qr_binary_125x125,
+          SRC_WIDTH, SRC_HEIGHT,
+          0, 16,
+          480, 296,
+          center_x, center_y,
+          transform.width, transform.height, transform.angle);
+        break;
+      case GRAPHIC_TEST_AFFINE:
+        matrix.a = affine_fixed(affine.a);
+        matrix.b = affine_fixed(affine.b);
+        matrix.c = affine_fixed(affine.c);
+        matrix.d = affine_fixed(affine.d);
+
+        render_affine(
+          qr_binary_125x125,
+          SRC_WIDTH, SRC_HEIGHT,
+          0, 16,
+          480, 296,
+          center_x, center_y,
+          matrix);
+        break;
+      }
       update = false;
     }
 
