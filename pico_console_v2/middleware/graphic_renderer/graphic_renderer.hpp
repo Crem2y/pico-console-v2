@@ -23,10 +23,10 @@ typedef struct {
 
 class graphicRenderer {
   public:
-    graphicRenderer(graphicSystem *graphic);
+    graphicRenderer(void);
 
     void init(void);
-    void clear(g_color_t *buffer, int buffer_width, int buffer_height, g_color_t fill_color);
+    void clear(g_color_t *buffer, int buffer_width, int buffer_height, g_color_t fill_color = GC_BLACK);
 
     void draw_affine(const uint8_t *image, int src_width, int src_height, g_color_t *buffer, int buffer_width, int buffer_height, affine_matrix_t matrix);
 

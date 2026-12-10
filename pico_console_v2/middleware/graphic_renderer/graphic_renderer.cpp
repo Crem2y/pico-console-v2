@@ -1,18 +1,23 @@
 #include "graphic_renderer.hpp"
 
-graphicRenderer::graphicRenderer(graphicSystem *graphic) {
-  _graphic = graphic;
+graphicRenderer::graphicRenderer(void) {
+
 }
 
 void graphicRenderer::init(void) {
 
 }
 
-void graphicRenderer::clear(g_color_t *buffer, int buffer_width, int buffer_height, g_color_t fill_color = GC_BLACK) {
-  for (int y = 0; y < buffer_height; y++) {
-    for (int x = 0; x < buffer_width; x++) {
-      buffer[y * buffer_width + x] = fill_color;
-    }
+void graphicRenderer::clear(g_color_t *buffer, int buffer_width, int buffer_height, g_color_t fill_color) {
+  if (buffer == NULL ||
+    buffer_width <= 0 ||
+    buffer_height <= 0)
+  return;
+
+  size_t count = (size_t)buffer_width * buffer_height;
+
+  for (size_t i = 0; i < count; i++) {
+    buffer[i] = fill_color;
   }
 }
 
