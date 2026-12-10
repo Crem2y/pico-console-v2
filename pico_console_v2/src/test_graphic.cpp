@@ -159,8 +159,8 @@ void menu_graphic_test(void) {
   int canvas_width = 480;
   int canvas_height = 320-16-8;
 
-  int offset_x = 0;
-  int offset_y = 0;
+  int center_x = 240;
+  int center_y = 160;
 
   float affine_a = 1.0f;
   float affine_b = 0.0f;
@@ -217,19 +217,19 @@ void menu_graphic_test(void) {
     }
 
     if(Gamepad.is_btn_pressed(BTN_UP)) {
-      offset_y -= 10;
+      center_y -= 10;
       update = true;
     }
     if(Gamepad.is_btn_pressed(BTN_DOWN)) {
-      offset_y += 10;
+      center_y += 10;
       update = true;
     }
     if(Gamepad.is_btn_pressed(BTN_LEFT)) {
-      offset_x -= 10;
+      center_x -= 10;
       update = true;
     }
     if(Gamepad.is_btn_pressed(BTN_RIGHT)) {
-      offset_x += 10;
+      center_x += 10;
       update = true;
     }
 
@@ -242,9 +242,10 @@ void menu_graphic_test(void) {
       Renderer.clear(render_buffer, RENDER_BUFFER_WIDTH, RENDER_BUFFER_LINES, GC_BLACK);
       Renderer.draw_affine(qr_binary_125x125, SRC_WIDTH, SRC_HEIGHT,
         render_buffer, RENDER_BUFFER_WIDTH, RENDER_BUFFER_LINES,
-        canvas_width, canvas_height, offset_x, offset_y,
+        0, 0,
+        center_x, center_y,
         matrix);
-      Graphic.draw_picture(0, 16, RENDER_BUFFER_WIDTH, RENDER_BUFFER_LINES, render_buffer);
+      Graphic.draw_picture(canvas_x, canvas_y, RENDER_BUFFER_WIDTH, RENDER_BUFFER_LINES, render_buffer);
       update = false;
     }
 
