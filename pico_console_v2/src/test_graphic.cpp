@@ -6,9 +6,10 @@
 #define SRC_HEIGHT 125
 
 #define RENDER_BUFFER_WIDTH 480
-#define RENDER_BUFFER_LINES (320-16-8)
+#define RENDER_BUFFER_LINES 16
 
-g_color_t* render_buffer = (g_color_t*)PSRAM_BASE;
+// g_color_t* render_buffer = (g_color_t*)PSRAM_BASE;
+static g_color_t render_buffer[RENDER_BUFFER_WIDTH * RENDER_BUFFER_LINES];
 
 #define AFFINE_ONE 65536
 
@@ -146,6 +147,50 @@ static inline int32_t affine_fixed(float value) {
   return (int32_t)(value * AFFINE_ONE);
 }
 
+void render_affine(
+  const uint8_t *image,
+  int src_width, int src_height,
+  int canvas_x, int canvas_y,
+  int canvas_width, int canvas_height,
+  int center_x, int center_y,
+  affine_matrix_t matrix) {
+
+  if (canvas_width <= 0 ||
+    canvas_height <= 0 ||
+    canvas_width > RENDER_BUFFER_WIDTH)
+    return;
+
+  for (int y = 0; y < canvas_height; y += RENDER_BUFFER_LINES) {
+    int lines = canvas_height - y;
+
+    if (lines > RENDER_BUFFER_LINES) lines = RENDER_BUFFER_LINES;
+
+    // Clear buffer
+    Renderer.clear(
+      render_buffer, canvas_width,
+      lines,
+      GC_BLACK
+    );
+
+    // Render current block
+    Renderer.draw_affine(
+      image, src_width, src_height,
+      render_buffer,
+      canvas_width, lines,
+      0, y,
+      center_x, center_y,
+      matrix
+    );
+
+    // Flush
+    Graphic.draw_picture(
+      canvas_x, canvas_y + y,
+      canvas_width, lines,
+      render_buffer
+    );
+  }
+}
+
 void menu_graphic_test(void) {
   Graphic.setTextSize(1);
   Graphic.setCursor(0,320-8);
@@ -239,13 +284,14 @@ void menu_graphic_test(void) {
       matrix.c = affine_fixed(affine_c);
       matrix.d = affine_fixed(affine_d);
 
-      Renderer.clear(render_buffer, RENDER_BUFFER_WIDTH, RENDER_BUFFER_LINES, GC_BLACK);
-      Renderer.draw_affine(qr_binary_125x125, SRC_WIDTH, SRC_HEIGHT,
-        render_buffer, RENDER_BUFFER_WIDTH, RENDER_BUFFER_LINES,
-        0, 0,
+      render_affine(
+        qr_binary_125x125,
+        SRC_WIDTH, SRC_HEIGHT,
+        0, 16,
+        480, 296,
         center_x, center_y,
-        matrix);
-      Graphic.draw_picture(canvas_x, canvas_y, RENDER_BUFFER_WIDTH, RENDER_BUFFER_LINES, render_buffer);
+        matrix
+      );
       update = false;
     }
 
