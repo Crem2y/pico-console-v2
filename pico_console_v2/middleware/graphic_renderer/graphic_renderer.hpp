@@ -28,8 +28,14 @@ class graphicRenderer {
     void init(void);
     void clear(g_color_t *buffer, int buffer_width, int buffer_height, g_color_t fill_color = GC_BLACK);
 
-    void draw_affine(const uint8_t *image, int src_width, int src_height, g_color_t *buffer, int buffer_width, int buffer_height, affine_matrix_t matrix);
+    void draw_affine(const uint8_t *image, int src_width, int src_height, 
+      g_color_t *buffer, int buffer_width, int buffer_height,
+      affine_matrix_t matrix);
+
+    void draw_affine(const uint8_t *image, int src_width, int src_height,
+      g_color_t *buffer, int buffer_width, int buffer_height,
+      int canvas_width, int canvas_height, int offset_x, int offset_y,
+      affine_matrix_t matrix);
 
   private:
-    graphicSystem *_graphic;
 };
