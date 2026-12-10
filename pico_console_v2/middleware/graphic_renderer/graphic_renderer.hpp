@@ -4,23 +4,7 @@
 
 #include "common.h"
 #include "graphic_system.hpp"
-
-typedef struct {
-  g_color_t *buffer;
-
-  int16_t x;
-  int16_t y;
-  uint16_t width;
-  uint16_t height;
-  uint32_t stride;
-} render_target_t;
-
-typedef struct {
-  const uint8_t *data;
-
-  uint16_t width;
-  uint16_t height;
-} texture_t;
+#include "hardware/interp.h"
 
 typedef struct {
   int32_t a;
@@ -42,6 +26,9 @@ class graphicRenderer {
     graphicRenderer(graphicSystem *graphic);
 
     void init(void);
+    void clear(g_color_t *buffer, int buffer_width, int buffer_height, g_color_t fill_color);
+
+    void draw_affine(const uint8_t *image, int src_width, int src_height, g_color_t *buffer, int buffer_width, int buffer_height, affine_matrix_t matrix);
 
   private:
     graphicSystem *_graphic;
