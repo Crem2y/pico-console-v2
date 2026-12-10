@@ -168,7 +168,10 @@ void menu_graphic_test(void) {
     .a = affine_fixed(affine_a),
     .b = affine_fixed(affine_b),
     .c = affine_fixed(affine_c),
-    .d = affine_fixed(affine_d)
+    .d = affine_fixed(affine_d),
+
+    .tx = 0,
+    .ty = 0
   };
 
   bool update = true;

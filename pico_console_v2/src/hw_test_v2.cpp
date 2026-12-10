@@ -30,7 +30,7 @@ ledControl LedCtrl = ledControl(&Led);
 #endif
 gamepad Gamepad = gamepad();
 graphicSystem Graphic = graphicSystem(&Lcd);
-graphicRenderer Renderer = graphicRenderer(&Graphic);
+graphicRenderer Renderer = graphicRenderer();
 audioSystem Audio = audioSystem();
 temperature Temperature = temperature();
 vibration Vibration = vibration();
