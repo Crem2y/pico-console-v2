@@ -34,6 +34,7 @@
 #include "charger.hpp"
 #include "gamepad.hpp"
 #include "graphic_system.hpp"
+#include "graphic_renderer.hpp"
 #include "audio_system.hpp"
 #include "led_control.hpp"
 #include "temperature.hpp"
@@ -61,6 +62,7 @@ extern ledControl LedCtrl;
 #endif
 extern gamepad Gamepad;
 extern graphicSystem Graphic;
+extern graphicRenderer Renderer;
 extern audioSystem Audio;
 extern temperature Temperature;
 extern vibration Vibration;
@@ -78,6 +80,7 @@ void menu_led_test();
 void menu_psram_test();
 #endif
 void menu_lcd_test();
+void menu_graphic_test();
 void menu_touch_test();
 void menu_audio_test();
 void menu_vibration_test();

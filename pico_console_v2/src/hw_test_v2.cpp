@@ -30,6 +30,7 @@ ledControl LedCtrl = ledControl(&Led);
 #endif
 gamepad Gamepad = gamepad();
 graphicSystem Graphic = graphicSystem(&Lcd);
+graphicRenderer Renderer = graphicRenderer();
 audioSystem Audio = audioSystem();
 temperature Temperature = temperature();
 vibration Vibration = vibration();
@@ -91,6 +92,7 @@ enum menu_main {
   MAIN_PSRAM_TEST,
 #endif
   MAIN_LCD_TEST,
+  MAIN_GRAPHIC_TEST,
   MAIN_TOUCH_TEST,
   MAIN_AUDIO_TEST,
   MAIN_VIBRATION_TEST,
@@ -381,6 +383,7 @@ main_menu_loop:
     Graphic.print(" PSRAM test\n");
 #endif
     Graphic.print(" LCD test\n");
+    Graphic.print(" Graphic test\n");
     Graphic.print(" Touch test\n");
     Graphic.print(" Audio test\n");
     Graphic.print(" Vibration test\n");
@@ -446,6 +449,9 @@ main_menu_loop:
 #endif
         case MAIN_LCD_TEST:
           menu_lcd_test();
+          break;
+        case MAIN_GRAPHIC_TEST:
+          menu_graphic_test();
           break;
         case MAIN_TOUCH_TEST:
           menu_touch_test();
