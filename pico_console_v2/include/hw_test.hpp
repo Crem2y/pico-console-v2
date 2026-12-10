@@ -62,6 +62,7 @@ extern ledControl LedCtrl;
 #endif
 extern gamepad Gamepad;
 extern graphicSystem Graphic;
+extern graphicRenderer Renderer;
 extern audioSystem Audio;
 extern temperature Temperature;
 extern vibration Vibration;
