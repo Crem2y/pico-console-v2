@@ -52,6 +52,7 @@ add_executable(${PROJECT_NAME}
   src/test_led.cpp
   src/test_psram.cpp
   src/test_lcd.cpp
+  src/test_graphic.cpp
   src/test_touch.cpp
   src/test_audio.cpp
   src/test_vibration.cpp

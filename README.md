@@ -93,6 +93,7 @@ The test application is implemented in [`hw_test_v2.cpp`](pico_console_v2/src/hw
 | LED Test | Eight LED operation modes, including blinking, fading, and breathing |
 | PSRAM Test | PSRAM capacity and configured clock information, internal SRAM and external PSRAM read/write benchmarks |
 | LCD Test | Solid-color patterns, randomized text rendering, and rendering performance measurement (FPS) |
+| Graphic Test | Hardware-accelerated image scaling, rotation, affine transformation, and textured 3D cube rendering using INTERP |
 | Touch Test | Real-time touch coordinates and freehand drawing |
 | Audio Test | Music playback, waveform generation, frequency, volume, mixing, and volume/pitch envelope control |
 | Vibration Test | Independent frequency and intensity control of both LRA actuators |
