@@ -148,6 +148,43 @@ static inline int32_t affine_fixed(float value) {
   return (int32_t)(value * AFFINE_ONE);
 }
 
+typedef struct {
+  float x;
+  float y;
+  float z;
+} vec3_t;
+
+typedef struct {
+  int center_x;
+  int center_y;
+
+  int min_y;
+  int max_y;
+
+  affine_matrix_t matrix;
+} cube_surface_t;
+
+static const vec3_t cube_vertices[8] = {
+  {-1, -1, -1},
+  { 1, -1, -1},
+  { 1,  1, -1},
+  {-1,  1, -1},
+
+  {-1, -1,  1},
+  { 1, -1,  1},
+  { 1,  1,  1},
+  {-1,  1,  1}
+};
+
+static const uint8_t cube_faces[6][4] = {
+  {7, 6, 4, 5}, // Front
+  {2, 3, 1, 0}, // Back
+  {3, 7, 0, 4}, // Left
+  {6, 2, 5, 1}, // Right
+  {3, 2, 7, 6}, // Top
+  {4, 5, 0, 1}  // Bottom
+};
+
 void render_affine(
   const uint8_t *image,
   int src_width, int src_height,
@@ -230,9 +267,238 @@ void render_transform(
   );
 }
 
+static vec3_t rotate_vertex(
+  vec3_t p,
+  float cx, float sx,
+  float cy, float sy,
+  float cz, float sz) {
+
+  // X-axis
+  vec3_t a = {
+    p.x,
+    p.y * cx - p.z * sx,
+    p.y * sx + p.z * cx
+  };
+
+  // Y-axis
+  vec3_t b = {
+     a.x * cy + a.z * sy,
+     a.y,
+    -a.x * sy + a.z * cy
+  };
+
+  // Z-axis
+  return {
+    b.x * cz - b.y * sz,
+    b.x * sz + b.y * cz,
+    b.z
+  };
+}
+
+static bool prepare_cube_surface(
+  cube_surface_t *surface,
+  vec2_t p0, vec2_t p1,
+  vec2_t p2, vec2_t p3,
+  int src_width, int src_height,
+  int canvas_width, int canvas_height) {
+
+  float ux = p1.x - p0.x;
+  float uy = p1.y - p0.y;
+
+  float vx = p2.x - p0.x;
+  float vy = p2.y - p0.y;
+
+  float det = ux * vy - uy * vx;
+
+  // Back-face culling
+  float edge_size =
+    ux * ux + uy * uy +
+    vx * vx + vy * vy;
+
+  if (det <= edge_size * 0.005f)
+    return false;
+
+  // Inverse affine matrix
+  float a =  src_width  * vy / det;
+  float b = -src_width  * vx / det;
+  float c = -src_height * uy / det;
+  float d =  src_height * ux / det;
+
+  // Surface center
+  float center_x = (p0.x + p3.x) * 0.5f;
+  float center_y = (p0.y + p3.y) * 0.5f;
+
+  surface->center_x = (int)roundf(center_x);
+  surface->center_y = (int)roundf(center_y);
+
+  // Correct fractional center coordinates
+  float dx = center_x - surface->center_x;
+  float dy = center_y - surface->center_y;
+
+  // Prevent fixed-point overflow
+  float max_dx = fmaxf(
+    fabsf(surface->center_x),
+    fabsf(canvas_width - surface->center_x)
+  );
+
+  float max_dy = fmaxf(
+    fabsf(surface->center_y),
+    fabsf(canvas_height - surface->center_y)
+  );
+
+  if (fabsf(a) * (max_dx + 1) +
+      fabsf(b) * (max_dy + 1) +
+      src_width * 0.5f >= 32767.0f ||
+      fabsf(c) * (max_dx + 1) +
+      fabsf(d) * (max_dy + 1) +
+      src_height * 0.5f >= 32767.0f)
+    return false;
+
+  surface->matrix = {
+    .a = affine_fixed(a),
+    .b = affine_fixed(b),
+    .c = affine_fixed(c),
+    .d = affine_fixed(d),
+    .tx = affine_fixed(dx * a + dy * b),
+    .ty = affine_fixed(dx * c + dy * d)
+  };
+
+  // Vertical bounding box
+  surface->min_y = (int)floorf(
+    fminf(fminf(p0.y, p1.y),
+          fminf(p2.y, p3.y))
+  );
+
+  surface->max_y = (int)ceilf(
+    fmaxf(fmaxf(p0.y, p1.y),
+          fmaxf(p2.y, p3.y))
+  );
+
+  return true;
+}
+
+void render_cube(
+  const uint8_t *image,
+  int src_width, int src_height,
+  int canvas_x, int canvas_y,
+  int canvas_width, int canvas_height,
+  int center_x, int center_y,
+  float scale,
+  float angle_x,
+  float angle_y,
+  float angle_z) {
+
+  if (image == NULL ||
+      src_width <= 0 ||
+      src_height <= 0 ||
+      canvas_width <= 0 ||
+      canvas_height <= 0 ||
+      canvas_width > RENDER_BUFFER_WIDTH ||
+      scale <= 0.0f)
+    return;
+
+  // Rotation parameters
+  const float deg_to_rad = 3.14159265f / 180.0f;
+
+  float rx = angle_x * deg_to_rad;
+  float ry = angle_y * deg_to_rad;
+  float rz = angle_z * deg_to_rad;
+
+  float cx = cosf(rx);
+  float sx = sinf(rx);
+
+  float cy = cosf(ry);
+  float sy = sinf(ry);
+
+  float cz = cosf(rz);
+  float sz = sinf(rz);
+
+  vec2_t projected[8];
+
+  // Rotate and project vertices
+  for (int i = 0; i < 8; i++) {
+
+    vec3_t p = rotate_vertex(
+      cube_vertices[i],
+      cx, sx,
+      cy, sy,
+      cz, sz
+    );
+
+    projected[i].x = center_x + p.x * scale;
+    projected[i].y = center_y - p.y * scale;
+  }
+
+  // Prepare visible surfaces
+  cube_surface_t surfaces[6];
+  int surface_count = 0;
+
+  for (int i = 0; i < 6; i++) {
+
+    const uint8_t *f = cube_faces[i];
+
+    if (prepare_cube_surface(
+      &surfaces[surface_count],
+      projected[f[0]],
+      projected[f[1]],
+      projected[f[2]],
+      projected[f[3]],
+      src_width, src_height,
+      canvas_width, canvas_height
+    )) {
+      surface_count++;
+    }
+  }
+
+  // Block rendering
+  for (int y = 0; y < canvas_height; y += RENDER_BUFFER_LINES) {
+
+    int lines = canvas_height - y;
+
+    if (lines > RENDER_BUFFER_LINES)
+      lines = RENDER_BUFFER_LINES;
+
+    // Clear buffer
+    Renderer.clear(
+      render_buffer,
+      canvas_width, lines,
+      GC_BLACK
+    );
+
+    // Render visible surfaces
+    for (int i = 0; i < surface_count; i++) {
+
+      const cube_surface_t *s = &surfaces[i];
+
+      // Skip surfaces outside the current block
+      if (s->max_y <= y ||
+          s->min_y >= y + lines)
+        continue;
+
+      Renderer.draw_affine(
+        image, src_width, src_height,
+        render_buffer,
+        canvas_width, lines,
+        0, y,
+        s->center_x,
+        s->center_y,
+        s->matrix
+      );
+    }
+
+    // Flush
+    Graphic.draw_picture(
+      canvas_x, canvas_y + y,
+      canvas_width, lines,
+      render_buffer
+    );
+  }
+}
+
 enum test_graphic {
   GRAPHIC_TEST_TRANSFORM = 0,
   GRAPHIC_TEST_AFFINE,
+  GRAPHIC_TEST_CUBE,
   GRAPHIC_TEST_NUM
 };
 
@@ -319,6 +585,53 @@ bool input_affine(affine_state_t* s) {
   return update;
 }
 
+typedef struct {
+  float angle_x;
+  float angle_y;
+  float angle_z;
+  float scale;
+} cube_state_t;
+
+static bool input_cube(cube_state_t *s) {
+  bool update = false;
+
+    if (Gamepad.is_btn_pressed(BTN_S1_UP)) {
+    s->angle_x -= 5.0f;
+    update = true;
+  }
+  if (Gamepad.is_btn_pressed(BTN_S1_DOWN)) {
+    s->angle_x += 5.0f;
+    update = true;
+  }
+  if (Gamepad.is_btn_pressed(BTN_S1_LEFT)) {
+    s->angle_y -= 5.0f;
+    update = true;
+  }
+  if (Gamepad.is_btn_pressed(BTN_S1_RIGHT)) {
+    s->angle_y += 5.0f;
+    update = true;
+  }
+
+  if (Gamepad.is_btn_pressed(BTN_S2_UP)) {
+    if (s->scale < 200) s->scale += 5;
+    update = true;
+  }
+  if (Gamepad.is_btn_pressed(BTN_S2_DOWN)) {
+    if (s->scale > 10) s->scale -= 5;
+    update = true;
+  }
+  if (Gamepad.is_btn_pressed(BTN_S2_LEFT)) {
+    s->angle_z -= 5.0f;
+    update = true;
+  }
+  if (Gamepad.is_btn_pressed(BTN_S2_RIGHT)) {
+    s->angle_z += 5.0f;
+    update = true;
+  }
+
+  return update;
+}
+
 void menu_graphic_test(void) {
   Graphic.setTextSize(1);
   Graphic.setCursor(0,320-8);
@@ -331,6 +644,7 @@ void menu_graphic_test(void) {
 
   transform_state_t transform = {SRC_WIDTH, SRC_HEIGHT, 0};
   affine_state_t affine = {1, 0, 0, 1};
+  cube_state_t cube = {20, 30, 0, 70};
 
   int canvas_x = 0;
   int canvas_y = 16;
@@ -386,6 +700,10 @@ void menu_graphic_test(void) {
       case GRAPHIC_TEST_AFFINE:
         update |= input_affine(&affine);
         break;
+      case GRAPHIC_TEST_CUBE:
+        update |= input_cube(&cube);
+        break;
+
     }
 
     if(update) {
@@ -412,6 +730,16 @@ void menu_graphic_test(void) {
           480, 296,
           center_x, center_y,
           matrix);
+        break;
+      case GRAPHIC_TEST_CUBE:
+        render_cube(
+          qr_binary_125x125,
+          SRC_WIDTH, SRC_HEIGHT,
+          canvas_x, canvas_y,
+          canvas_width, canvas_height,
+          center_x, center_y,
+          cube.scale,
+          cube.angle_x, cube.angle_y, cube.angle_z);
         break;
       }
       update = false;
