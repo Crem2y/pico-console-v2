@@ -21,21 +21,10 @@ void graphicRenderer::clear(g_color_t *buffer, int buffer_width, int buffer_heig
   }
 }
 
-void graphicRenderer::draw_affine(const uint8_t *image, int src_width, int src_height, 
-  g_color_t *buffer, int buffer_width, int buffer_height,
-  affine_matrix_t matrix) {
-
-  draw_affine(
-    image, src_width, src_height,
-    buffer, buffer_width, buffer_height,
-    buffer_width, buffer_height, 0, 0,
-    matrix
-  );
-}
-
 void graphicRenderer::draw_affine(const uint8_t *image, int src_width, int src_height,
   g_color_t *buffer, int buffer_width, int buffer_height,
-  int canvas_width, int canvas_height, int offset_x, int offset_y,
+  int buffer_x, int buffer_y,
+  int center_x, int center_y,
   affine_matrix_t matrix) {
 
   if (image == NULL || 
@@ -69,12 +58,10 @@ void graphicRenderer::draw_affine(const uint8_t *image, int src_width, int src_h
   int32_t cx = src_width  * 32768;
   int32_t cy = src_height * 32768;
 
-  int buffer_y = 0;
-
   // Render
   for (int y = 0; y < buffer_height; y++) {
-    int dx = offset_x - canvas_width / 2;
-    int dy = offset_y + y - canvas_height / 2;
+    int dx = buffer_x - center_x;
+    int dy = buffer_y + y - center_y;
 
     interp0->accum[0] = cx + dx * a + dy * b - matrix.tx;
     interp0->accum[1] = cy + dx * c + dy * d - matrix.ty;
