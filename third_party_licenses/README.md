@@ -21,6 +21,9 @@
 
 ---
 
+- **bridge-protocol** (by Crem2y), licensed under the **MIT License**.  
+  See `bridge-protocol-MIT.txt`.
+
 - **Adafruit_ILI9340** (by Limor Fried / Adafruit), licensed under the **MIT License**.  
   See `Adafruit-ILI9340-MIT.txt`.
 

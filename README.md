@@ -48,6 +48,8 @@ The main processor and southbridge communicate over UART using a lightweight cus
 
 The bridge uses a small transport abstraction consisting of `readable`, `read`, `writable`, and `write` callbacks, keeping the protocol implementation independent of the underlying communication peripheral. The same bridge implementation is reused for the optional wireless module with a separate transport instance.
 
+The underlying communication library is maintained separately as [Bridge Protocol](https://github.com/Crem2y/bridge-protocol).
+
 ## Features
 
 - Graphics:
