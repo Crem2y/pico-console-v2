@@ -1,5 +1,6 @@
 #include "audio_system.hpp"
 #include "bridge_protocol.hpp"
+#include "bridge_commands.h"
 
 extern bridgeProtocol Bridge;
 
