@@ -2,6 +2,7 @@
 
 ![Front view](doc/front.jpg)
 
+[![Version](https://img.shields.io/github/v/release/Crem2y/pico-console-v2?label=version&logo=github&color=blue)](https://github.com/Crem2y/pico-console-v2/releases/latest)
 [![Build test](https://github.com/Crem2y/pico-console-v2/actions/workflows/build_test.yml/badge.svg)](https://github.com/Crem2y/pico-console-v2/actions/workflows/build_test.yml)
 
 [Showcase (YouTube)](https://youtu.be/UDwyUTwtObc)
