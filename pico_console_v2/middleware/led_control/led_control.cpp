@@ -1,4 +1,5 @@
 #include "led_control.hpp"
+#include "bridge_commands.h"
 
 #if !ENABLE_HW_LED && ENABLE_SW_LED
 ledControl::ledControl(bridgeProtocol* bridge) {

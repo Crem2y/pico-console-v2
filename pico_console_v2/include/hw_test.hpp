@@ -11,6 +11,7 @@
 // common
 #include "common.h"
 #include "v2_hw_def.h"
+#include "bridge_commands.h"
 
 // drivers
 #include "uart_rx.h"
